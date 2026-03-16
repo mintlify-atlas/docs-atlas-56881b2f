@@ -1,0 +1,54 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "TelecomX LATAM - Análisis de Churn",
+  "projectDescription": "Análisis exploratorio de datos (EDA) y pipeline ETL para identificar los factores que impulsan la evasión de clientes en Telecom X, con insights estratégicos para reducir la tasa de churn del 26.5%.",
+  "theme": "mint",
+  "primaryColor": "#1A73E8",
+  "lightColor": "#E8F0FE",
+  "darkColor": "#0D47A1",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentación",
+        "groups": [
+          {
+            "group": "Introducción",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Pipeline de Datos",
+            "pages": ["pipeline/extraccion", "pipeline/transformacion", "pipeline/limpieza", "pipeline/ingenieria-de-caracteristicas"]
+          },
+          {
+            "group": "Análisis Exploratorio",
+            "pages": ["eda/distribucion-churn", "eda/analisis-por-contrato", "eda/analisis-demografico", "eda/analisis-financiero"]
+          },
+          {
+            "group": "Resultados e Insights",
+            "pages": ["resultados/hallazgos-principales", "resultados/correlaciones", "resultados/recomendaciones"]
+          },
+          {
+            "group": "Referencia",
+            "pages": ["referencia/diccionario-de-datos", "referencia/tecnologias"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Pipeline ETL completo: extracción desde JSON, aplanamiento de estructuras anidadas y limpieza de datos",
+    "Análisis exploratorio de datos (EDA) con visualizaciones estadísticas usando Matplotlib y Seaborn",
+    "Ingeniería de características: métricas de cargo diario y cuantificación de servicios contratados",
+    "Identificación del perfil de cliente en riesgo de churn con tasa de evasión del 26.5%",
+    "Análisis de correlación de Pearson entre variables numéricas y comportamiento de abandono",
+    "Recomendaciones estratégicas accionables para reducir la tasa de evasión"
+  ],
+  "publicApiSurface": [
+    "TelecomX_Data.json - Dataset principal con datos demográficos, de servicios y facturación de clientes",
+    "TelecomX_LATAM.ipynb - Notebook principal con pipeline ETL y análisis completo",
+    "TelecomX_diccionario.md - Diccionario de variables del dataset",
+    "Cargo_Diario - Métrica derivada: cargo mensual dividido entre 30 días",
+    "Churn - Variable objetivo: indica si el cliente abandonó el servicio",
+    "tenure - Meses de contrato del cliente (factor de retención más sólido, correlación -0.35 con Churn)"
+  ]
+}
