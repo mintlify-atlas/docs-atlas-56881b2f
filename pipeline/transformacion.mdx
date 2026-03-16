@@ -1,0 +1,112 @@
+---
+title: "Transformación y Aplanamiento"
+description: "Proceso de flattening del JSON anidado mediante pd.json_normalize() para obtener un DataFrame tabular con una columna por variable."
+---
+
+## Por qué es necesario el aplanamiento
+
+El DataFrame inicial contiene columnas cuyos valores son **diccionarios Python** (`customer`, `phone`, `internet`, `account`). Pandas no puede operar sobre estas estructuras para calcular estadísticas, filtrar por valores ni entrenar modelos. El proceso de **flattening** (aplanamiento) descompone cada diccionario anidado en columnas individuales.
+
+<Warning>
+Tras el aplanamiento, las columnas de cargos adoptan la notación de punto: `Charges.Monthly` y `Charges.Total`. En Python, esta notación **no es accesible con el operador `.`** (`df.Charges.Monthly` fallará). Siempre usa la notación de corchetes: `df['Charges.Monthly']`.
+</Warning>
+
+## Proceso de aplanamiento
+
+<Steps>
+  <Step title="Recargar el JSON en crudo">
+    Se vuelve a leer `TelecomX_Data.json` directamente para obtener la lista de diccionarios original, antes de cualquier conversión.
+
+    ```python
+    with open('TelecomX_Data.json', 'r', encoding='utf-8') as f:
+        datos = json.load(f)
+
+    df_inicial = pd.DataFrame(datos)
+    ```
+  </Step>
+  <Step title="Aplanar cada grupo con pd.json_normalize()">
+    Se aplica `pd.json_normalize()` de forma independiente sobre cada columna de objetos anidados. La función convierte el diccionario de cada fila en un DataFrame de una sola fila con columnas separadas.
+
+    ```python
+    df_customer = pd.json_normalize(df_inicial['customer'])
+    df_phone    = pd.json_normalize(df_inicial['phone'])
+    df_internet = pd.json_normalize(df_inicial['internet'])
+    df_account  = pd.json_normalize(df_inicial['account'])
+    ```
+
+    Cada llamada produce un DataFrame con tantas filas como registros originales y tantas columnas como atributos contenía el objeto anidado. El índice numérico se preserva, lo que garantiza el alineamiento correcto al concatenar.
+  </Step>
+  <Step title="Ensamblar el DataFrame plano">
+    Se usa `pd.concat()` con `axis=1` para unir horizontalmente los cinco DataFrames: el identificador y la variable objetivo desde `df_inicial`, más los cuatro DataFrames aplanados.
+
+    ```python
+    df_limpio = pd.concat([
+        df_inicial[['customerID', 'Churn']],
+        df_customer,
+        df_phone,
+        df_internet,
+        df_account
+    ], axis=1)
+    ```
+  </Step>
+</Steps>
+
+## Código completo de transformación
+
+```python transformación y aplanamiento
+import pandas as pd
+import json
+
+with open('TelecomX_Data.json', 'r', encoding='utf-8') as f:
+    datos = json.load(f)
+
+df_inicial = pd.DataFrame(datos)
+
+# PROCESO DE APLANAMIENTO (Flattening)
+df_customer = pd.json_normalize(df_inicial['customer'])
+df_phone    = pd.json_normalize(df_inicial['phone'])
+df_internet = pd.json_normalize(df_inicial['internet'])
+df_account  = pd.json_normalize(df_inicial['account'])
+
+df_limpio = pd.concat([
+    df_inicial[['customerID', 'Churn']],
+    df_customer,
+    df_phone,
+    df_internet,
+    df_account
+], axis=1)
+
+# Manejo de inconsistencias en 'Churn'
+df_limpio = df_limpio[df_limpio['Churn'] != ""].copy()
+
+# Corrección de tipos de datos
+df_limpio['tenure'] = df_limpio['tenure'].astype(int)
+df_limpio['Charges.Monthly'] = pd.to_numeric(df_limpio['Charges.Monthly'], errors='coerce')
+df_limpio['Charges.Total']   = pd.to_numeric(df_limpio['Charges.Total'], errors='coerce').fillna(0)
+
+print(" Inconsistencias corregidas con éxito.")
+print(f"Total de registros finales: {len(df_limpio)}")
+print("\n--- Verificación de Tipos de Datos (Dtypes) ---")
+print(df_limpio[['tenure', 'Charges.Monthly', 'Charges.Total']].dtypes)
+display(df_limpio.head())
+```
+
+## Resultado del aplanamiento
+
+Tras el proceso, el DataFrame `df_limpio` tiene **21 columnas** con una variable por columna:
+
+| Origen | Columnas generadas |
+|---|---|
+| Raíz JSON | `customerID`, `Churn` |
+| `customer` | `gender`, `SeniorCitizen`, `Partner`, `Dependents`, `tenure` |
+| `phone` | `PhoneService`, `MultipleLines` |
+| `internet` | `InternetService`, `OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies` |
+| `account` | `Contract`, `PaperlessBilling`, `PaymentMethod`, `Charges.Monthly`, `Charges.Total` |
+
+<Note>
+`pd.json_normalize()` aplana también estructuras anidadas en segundo nivel. En el grupo `account`, los cargos estaban bajo un sub-objeto `Charges`, por lo que las columnas resultantes se nombran `Charges.Monthly` y `Charges.Total` usando la notación de punto como separador de niveles.
+</Note>
+
+## Por qué pd.json_normalize() en lugar de pd.DataFrame()
+
+`pd.DataFrame()` aplicado directamente sobre la columna `customer` crea un DataFrame donde cada celda sigue siendo un diccionario si el JSON tiene un nivel extra de anidamiento. `pd.json_normalize()` resuelve esta situación de forma robusta: itera sobre cada elemento, aplana todos los niveles y nombra las columnas con la ruta completa separada por puntos. Esto hace el proceso **reproducible y predecible** sin importar cuántos niveles de anidamiento existan.

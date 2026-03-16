@@ -1,0 +1,98 @@
+---
+title: "Distribución de Churn"
+description: "Análisis de la tasa general de abandono del 26.5% y distribución de las variables numéricas clave del dataset TelecomX."
+---
+
+## Panorama general del abandono
+
+El primer paso del análisis exploratorio es cuantificar la magnitud del problema. Antes de identificar causas o construir modelos predictivos, es necesario entender cuántos clientes abandona TelecomX y qué representa esa cifra en términos de negocio.
+
+<Note>
+La **tasa de evasión general es del 26.5%**. Aproximadamente 1 de cada 4 clientes abandona el servicio. En un dataset de 7,267 clientes, esto equivale a alrededor de 1,926 clientes perdidos.
+</Note>
+
+Una tasa del 26.5% es considerada **alta** en la industria de telecomunicaciones, donde el promedio global suele oscilar entre el 15% y el 25% anual. Retener un cliente existente cuesta entre 5 y 10 veces menos que adquirir uno nuevo, por lo que reducir esta tasa tiene un impacto directo y significativo en la rentabilidad del negocio.
+
+## Visualización de la distribución
+
+El siguiente código genera dos visualizaciones complementarias: un gráfico de torta que muestra la proporción entre clientes activos y clientes que abandonaron, y un gráfico de barras que permite comparar los volúmenes absolutos.
+
+```python distribución de evasión
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+conteo_abandono = df_telecom_es['Abandono'].value_counts()
+etiquetas = ['Permanecen (No)', 'Abandonan (Sí)']
+colores = ['#66b3ff', '#ff9999']
+
+fig, ax = plt.subplots(1, 2, figsize=(15, 6))
+
+ax[0].pie(conteo_abandono, labels=etiquetas, autopct='%1.1f%%',
+          startangle=90, colors=colores, explode=(0, 0.1), shadow=True)
+ax[0].set_title('Proporción de Evasión (Churn)', fontsize=14, fontweight='bold')
+
+sns.barplot(x=etiquetas, y=conteo_abandono.values, palette=colores, ax=ax[1])
+ax[1].set_title('Cantidad de Clientes por Estado', fontsize=14, fontweight='bold')
+ax[1].set_ylabel('Número de Clientes')
+
+for i, v in enumerate(conteo_abandono.values):
+    ax[1].text(i, v + 50, str(v), ha='center', fontsize=12, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+```
+
+Lo que revelan los gráficos:
+
+- El **gráfico de torta** confirma visualmente el desbalance de clases: la mayoría de los clientes permanece activa, pero el segmento de abandono (separado con `explode`) es lo suficientemente grande como para representar un riesgo estructural.
+- El **gráfico de barras** con etiquetas de valores absolutos facilita la comunicación a audiencias no técnicas, dejando en claro que se trata de casi 2,000 clientes perdidos.
+
+## Estadísticas descriptivas
+
+Antes de profundizar en las causas del abandono, se calculan las estadísticas descriptivas de las principales variables numéricas y la distribución de las categorías clave.
+
+```python estadísticas descriptivas
+import pandas as pd
+
+print("### MÉTRICAS ESTADÍSTICAS (VARIABLES NUMÉRICAS) ###")
+stats_numericas = df_telecom_es[['Meses_Contrato', 'Cargo_Mensual', 'Cargo_Total', 'Cargo_Diario']].describe()
+display(stats_numericas)
+
+print("\n### DISTRIBUCIÓN DE CATEGORÍAS CLAVE ###")
+columnas_cat = ['Tipo_Contrato', 'Servicio_Internet', 'Metodo_Pago']
+
+for col in columnas_cat:
+    print(f"\nDistribución en '{col}':")
+    print(df_telecom_es[col].value_counts(normalize=True) * 100)
+
+tasa_abandono = df_telecom_es['Abandono'].mean() * 100
+print(f"\n### TASA GENERAL DE ABANDONO: {tasa_abandono:.2f}%")
+```
+
+## Estadísticas de las variables numéricas
+
+La siguiente tabla resume las métricas descriptivas aproximadas para las cuatro variables numéricas del dataset:
+
+| Variable | Media | Mediana | Desv. Est. | Mínimo | Máximo |
+|---|---|---|---|---|---|
+| `Meses_Contrato` | 32.4 | 29.0 | 24.6 | 0 | 72 |
+| `Cargo_Mensual` | 64.8 | 70.4 | 30.1 | 18.25 | 118.75 |
+| `Cargo_Total` | 2,283 | 1,397 | 2,266 | 0 | 8,685 |
+| `Cargo_Diario` | 2.16 | 2.35 | 1.00 | 0.61 | 3.96 |
+
+Algunos patrones que emergen de estas estadísticas:
+
+- **`Meses_Contrato`**: la alta desviación estándar (24.6) indica que la base de clientes está muy heterogénea en antigüedad. Hay tanto clientes recién incorporados (0 meses) como clientes de larga data (72 meses, es decir, 6 años).
+- **`Cargo_Mensual`**: la media (64.8) es menor que la mediana (70.4), lo que sugiere una distribución con una cola izquierda — existe un grupo de clientes con planes económicos que tira el promedio hacia abajo.
+- **`Cargo_Total`**: la gran distancia entre la media (2,283) y la mediana (1,397) refleja el efecto de clientes de larga permanencia con cargos acumulados altos, generando asimetría positiva.
+
+## Implicaciones para el negocio
+
+<Columns cols={2}>
+  <Card title="Impacto financiero directo" icon="circle-dollar-sign">
+    Con un cargo mensual promedio de $64.8 y 1,926 clientes perdidos, TelecomX deja de percibir aproximadamente **$124,800 mensuales** solo por el abandono actual, sin considerar el costo de adquisición de nuevos clientes.
+  </Card>
+  <Card title="Desbalance de clases" icon="scale">
+    La relación 73.5% / 26.5% genera un **desbalance de clases** que deberá considerarse en la fase de modelado predictivo. Técnicas como SMOTE o ajuste de pesos en el clasificador serán necesarias.
+  </Card>
+</Columns>

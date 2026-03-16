@@ -1,0 +1,145 @@
+---
+title: "Ingeniería de Características"
+description: "Creación de la métrica Cargo_Diario y documentación del esquema final del dataset con todas las variables en español."
+---
+
+## Nueva variable: Cargo_Diario
+
+El cargo mensual (`Cargo_Mensual`) es la unidad estándar de facturación, pero no es intuitiva para comparar el impacto económico entre clientes con diferentes patrones de consumo. La métrica **`Cargo_Diario`** normaliza el gasto mensual a una escala diaria, lo que facilita:
+
+- Segmentar clientes por nivel de gasto en una escala más granular.
+- Identificar si clientes que abandonan tienen un costo diario significativamente diferente al promedio.
+- Establecer umbrales de gasto que correlacionen con el riesgo de churn.
+
+## Creación de la columna
+
+La fórmula divide el cargo mensual entre 30 días y redondea a 2 decimales:
+
+```python ingeniería de características
+# 1. Creamos la columna Cuentas_Diarias
+df_limpio['Cuentas_Diarias'] = (df_limpio['Charges.Monthly'] / 30).round(2)
+
+print("✅ Columna 'Cuentas_Diarias' creada exitosamente.")
+print("\n--- Muestra de las columnas financieras ---")
+display(df_limpio[['customerID', 'Charges.Monthly', 'Cuentas_Diarias']].head())
+```
+
+Ejemplo del resultado para los primeros registros:
+
+| customerID | Charges.Monthly | Cuentas_Diarias |
+|---|---|---|
+| 7590-VHVEG | 29.85 | 1.00 |
+| 5575-GNVDE | 56.95 | 1.90 |
+| 3668-QPYBK | 53.85 | 1.80 |
+
+## Visualización de la distribución
+
+El histograma de `Cuentas_Diarias` revela la distribución del gasto diario en la base de clientes, con una curva KDE superpuesta para identificar la densidad de probabilidad:
+
+```python visualización
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+plt.figure(figsize=(10, 5))
+sns.histplot(df_limpio['Cuentas_Diarias'], kde=True, color='teal')
+plt.title('Distribución del Gasto Diario por Cliente', fontsize=14, fontweight='bold')
+plt.xlabel('Costo Diario (MXN/USD)')
+plt.ylabel('Frecuencia de Clientes')
+plt.show()
+```
+
+<Note>
+La distribución de `Cargo_Diario` es bimodal, con un grupo concentrado alrededor de **$1.00** (clientes con planes básicos) y otro pico cerca de **$3.00** (clientes con paquetes completos de servicios). Esta separación es un indicador útil para la segmentación.
+</Note>
+
+## Esquema final del dataset
+
+Tras completar todas las etapas del pipeline —extracción, aplanamiento, limpieza, estandarización y creación de características— el dataset final `df_telecom_es` contiene las siguientes **22 columnas**:
+
+### Tabla de mapeo: nombre original → nombre en español
+
+| Nombre original | Nombre final | Tipo | Descripción |
+|---|---|---|---|
+| `customerID` | `ID_Cliente` | string | Identificador único del cliente |
+| `Churn` | `Abandono` | int (0/1) | Variable objetivo: 1 = abandonó, 0 = activo |
+| `gender` | `Genero` | int (0/1) | Género: 1 = Femenino, 0 = Masculino |
+| `SeniorCitizen` | `Adulto_Mayor` | int (0/1) | 1 si el cliente tiene 65 años o más |
+| `Partner` | `Tiene_Pareja` | int (0/1) | 1 si el cliente tiene pareja |
+| `Dependents` | `Tiene_Dependientes` | int (0/1) | 1 si el cliente tiene dependientes a cargo |
+| `tenure` | `Meses_Contrato` | int | Meses que el cliente lleva con la empresa |
+| `PhoneService` | `Servicio_Telefonico` | int (0/1) | 1 si tiene servicio telefónico contratado |
+| `MultipleLines` | `Lineas_Multiples` | string | Si tiene múltiples líneas telefónicas |
+| `InternetService` | `Servicio_Internet` | string | Tipo de internet: DSL, Fiber optic, No |
+| `OnlineSecurity` | `Seguridad_En_Linea` | string | Si tiene seguridad en línea contratada |
+| `OnlineBackup` | `Respaldo_En_Linea` | string | Si tiene respaldo en línea contratado |
+| `DeviceProtection` | `Proteccion_Dispositivo` | string | Si tiene protección de dispositivos |
+| `TechSupport` | `Soporte_Tecnico` | string | Si tiene soporte técnico contratado |
+| `StreamingTV` | `TV_Streaming` | string | Si tiene servicio de TV en streaming |
+| `StreamingMovies` | `Peliculas_Streaming` | string | Si tiene servicio de películas en streaming |
+| `Contract` | `Tipo_Contrato` | string | Mes a mes, Un año, Dos años |
+| `PaperlessBilling` | `Factura_Digital` | int (0/1) | 1 si recibe factura digital |
+| `PaymentMethod` | `Metodo_Pago` | string | Método de pago utilizado |
+| `Charges.Monthly` | `Cargo_Mensual` | float | Cargo mensual en la moneda del contrato |
+| `Charges.Total` | `Cargo_Total` | float | Cargo total acumulado durante el contrato |
+| `Cuentas_Diarias` | `Cargo_Diario` | float | Cargo mensual dividido entre 30 días |
+
+### Código de estandarización completo
+
+```python estandarización final
+import pandas as pd
+
+diccionario_renombrar = {
+    'customerID':        'ID_Cliente',
+    'Churn':             'Abandono',
+    'gender':            'Genero',
+    'SeniorCitizen':     'Adulto_Mayor',
+    'Partner':           'Tiene_Pareja',
+    'Dependents':        'Tiene_Dependientes',
+    'tenure':            'Meses_Contrato',
+    'PhoneService':      'Servicio_Telefonico',
+    'MultipleLines':     'Lineas_Multiples',
+    'InternetService':   'Servicio_Internet',
+    'OnlineSecurity':    'Seguridad_En_Linea',
+    'OnlineBackup':      'Respaldo_En_Linea',
+    'DeviceProtection':  'Proteccion_Dispositivo',
+    'TechSupport':       'Soporte_Tecnico',
+    'StreamingTV':       'TV_Streaming',
+    'StreamingMovies':   'Peliculas_Streaming',
+    'Contract':          'Tipo_Contrato',
+    'PaperlessBilling':  'Factura_Digital',
+    'PaymentMethod':     'Metodo_Pago',
+    'Charges.Monthly':   'Cargo_Mensual',
+    'Charges.Total':     'Cargo_Total',
+    'Cuentas_Diarias':   'Cargo_Diario'
+}
+
+df_telecom_es = df_limpio.rename(columns=diccionario_renombrar)
+
+mapeo_binario = {'Yes': 1, 'No': 0, 'Si': 1, 'Female': 1, 'Male': 0}
+
+columnas_a_binarizar = [
+    'Abandono', 'Tiene_Pareja', 'Tiene_Dependientes',
+    'Servicio_Telefonico', 'Factura_Digital', 'Genero'
+]
+
+for col in columnas_a_binarizar:
+    if col in df_telecom_es.columns:
+        df_telecom_es[col] = df_telecom_es[col].map(mapeo_binario).fillna(df_telecom_es[col])
+
+print("✅ Estandarización y transformación completadas.")
+print("\n--- Nuevas columnas en español ---")
+print(df_telecom_es.columns.tolist())
+
+print("\n--- Vista previa de datos transformados (Binarios) ---")
+display(df_telecom_es[['ID_Cliente', 'Abandono', 'Genero', 'Cargo_Mensual']].head())
+```
+
+## Resumen del pipeline
+
+Al finalizar esta etapa, el dataset está listo para el Análisis Exploratorio de Datos:
+
+- **~7,043 registros** válidos (tras eliminar filas con `Churn` vacío)
+- **22 columnas** con nombres en español
+- **6 variables** codificadas en binario (0/1)
+- **1 variable derivada** (`Cargo_Diario`) creada a partir de `Cargo_Mensual`
+- Todos los tipos de datos correctamente asignados (`int`, `float`, `object`)

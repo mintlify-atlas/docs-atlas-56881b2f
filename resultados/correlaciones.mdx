@@ -1,0 +1,119 @@
+---
+title: "Análisis de Correlaciones"
+description: "Matriz de correlación de Pearson entre variables numéricas y el abandono en TelecomX. Validación cuantitativa de los hallazgos del EDA."
+---
+
+## Qué es la correlación de Pearson
+
+El coeficiente de correlación de Pearson (r) mide la fuerza y la dirección de la relación lineal entre dos variables numéricas. Su valor está acotado entre **-1** y **+1**:
+
+| Rango de r | Interpretación |
+|---|---|
+| r = +1.00 | Correlación positiva perfecta |
+| r ∈ [+0.50, +0.99] | Correlación positiva fuerte |
+| r ∈ [+0.20, +0.49] | Correlación positiva moderada |
+| r ∈ [-0.19, +0.19] | Correlación débil o nula |
+| r ∈ [-0.49, -0.20] | Correlación negativa moderada |
+| r ∈ [-0.99, -0.50] | Correlación negativa fuerte |
+| r = -1.00 | Correlación negativa perfecta |
+
+En el contexto de este análisis, la variable objetivo es `Abandono` (codificada como 1 = abandonó, 0 = permanece). Una correlación **positiva** con `Abandono` indica que a mayor valor de la variable, mayor probabilidad de churn. Una correlación **negativa** indica efecto protector: a mayor valor, menor probabilidad de abandono.
+
+<Info>
+La correlación de Pearson mide únicamente relaciones **lineales**. Variables con relaciones no lineales importantes (por ejemplo, una curva en U) pueden aparecer con baja correlación aunque tengan alta capacidad predictiva. Por esta razón, los resultados de la matriz deben complementarse con análisis bivariados por cuartiles y, en la fase de modelado, con algoritmos capaces de capturar no linealidades como los árboles de decisión o las redes neuronales.
+</Info>
+
+## Código: generación del mapa de calor
+
+El siguiente código calcula la matriz de correlación de Pearson sobre las variables numéricas del dataset y la visualiza como un **heatmap** anotado con los valores exactos de correlación:
+
+```python matriz de correlación
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Selección de variables numéricas y la variable objetivo
+cols_correlacion = [
+    'Meses_Contrato', 'Cargo_Mensual', 'Cargo_Total', 
+    'Cargo_Diario', 'Adulto_Mayor', 'Abandono'
+]
+
+# Cálculo de la matriz de correlación de Pearson
+matriz_correlacion = df_telecom_es[cols_correlacion].corr()
+
+# Visualización como mapa de calor (Heatmap)
+plt.figure(figsize=(10, 8))
+sns.heatmap(
+    matriz_correlacion, 
+    annot=True, 
+    fmt='.2f', 
+    cmap='coolwarm',
+    center=0,
+    square=True,
+    linewidths=0.5
+)
+plt.title('Matriz de Correlación - Factores de Abandono', fontsize=14, fontweight='bold')
+plt.tight_layout()
+plt.show()
+```
+
+El parámetro `cmap='coolwarm'` centra el mapa cromático en 0: los colores **azules** representan correlaciones negativas (efecto protector frente al churn) y los **rojos** representan correlaciones positivas (mayor riesgo de abandono). El parámetro `annot=True` imprime los valores numéricos directamente sobre cada celda.
+
+## Resultados: correlaciones con `Abandono`
+
+La siguiente tabla consolida los coeficientes de correlación de cada variable numérica respecto a `Abandono`, ordenados por magnitud absoluta:
+
+| Variable | Correlación con `Abandono` | Dirección | Interpretación |
+|---|---|---|---|
+| `Meses_Contrato` | **-0.35** | Negativa | A mayor antigüedad, menor probabilidad de abandono |
+| `Cargo_Total` | ~-0.20 | Negativa | Clientes con alto cargo total son más antiguos y más leales |
+| `Cargo_Mensual` | ~+0.19 | Positiva | Mayor cargo mensual se asocia a mayor riesgo de churn |
+| `Cargo_Diario` | ~+0.19 | Positiva | Derivada directa de `Cargo_Mensual`, misma dirección |
+| `Adulto_Mayor` | ~+0.15 | Positiva | Los adultos mayores presentan mayor propensión al abandono |
+
+<Note>
+**`Meses_Contrato` (r = -0.35) es el factor de retención más sólido del dataset.** Esta es la correlación de mayor magnitud absoluta y confirma matemáticamente lo observado en el EDA: la antigüedad es el mejor predictor de permanencia. Cada mes adicional que un cliente permanece en TelecomX reduce su probabilidad de abandono de forma consistente.
+</Note>
+
+## Interpretación variable por variable
+
+<AccordionGroup>
+  <Accordion title="Meses_Contrato: r = -0.35 (correlación negativa moderada-fuerte)">
+    Esta es la relación más importante del análisis. La antigüedad actúa como un indicador proxy de satisfacción acumulada, familiaridad con el servicio y costo percibido de cambio. Un cliente que lleva 3 años con TelecomX ha superado múltiples oportunidades de abandono; su permanencia refleja una relación consolidada que es difícil de romper con una sola fricción.
+
+    **Implicación operativa**: reducir el abandono en los primeros 6 meses tiene un efecto compuesto — cada cliente retenido en esa ventana crítica tiene alta probabilidad de convertirse en un cliente de larga data.
+  </Accordion>
+  <Accordion title="Cargo_Total: correlación negativa moderada (~-0.20)">
+    La correlación negativa con el cargo total puede parecer contraintuitiva (a mayor gasto total, menos churn), pero tiene una explicación directa: el cargo total es una función del tiempo. Un cliente con $5,000 en cargo acumulado lleva muchos meses de servicio, lo que significa que tiene alta antigüedad — y la antigüedad es el factor protector clave. En este sentido, `Cargo_Total` actúa como variable proxy de `Meses_Contrato`.
+  </Accordion>
+  <Accordion title="Cargo_Mensual: correlación positiva moderada (~+0.19)">
+    Los clientes que abandonan tienen cargos mensuales ligeramente superiores al promedio. La interpretación correcta no es que el precio *cause* el abandono, sino que los planes de mayor costo frecuentemente no van acompañados de la percepción de valor proporcional — especialmente si el cliente no utiliza servicios adicionales como soporte técnico o seguridad en línea que justifiquen el gasto.
+  </Accordion>
+  <Accordion title="Cargo_Diario: correlación positiva (~+0.19)">
+    `Cargo_Diario` se calcula directamente a partir de `Cargo_Mensual` (dividido entre 30). Por lo tanto, su correlación con `Abandono` es prácticamente idéntica. Su utilidad principal es en la creación de alertas y segmentación de clientes por tramos de gasto diario, no como variable adicional en un modelo de ML (donde debería excluirse junto a `Cargo_Mensual` para evitar multicolinealidad).
+  </Accordion>
+  <Accordion title="Adulto_Mayor: correlación positiva baja (~+0.15)">
+    Los adultos mayores presentan una mayor propensión al abandono, aunque la correlación es la más débil del conjunto. Esto puede estar relacionado con menor familiaridad con los procesos de soporte digital, mayor sensibilidad al precio como porcentaje del ingreso fijo, o menor tolerancia a problemas de servicio. Este segmento merece estrategias de atención diferenciadas.
+  </Accordion>
+</AccordionGroup>
+
+## Correlaciones entre variables predictoras
+
+Además de las correlaciones con `Abandono`, la matriz revela relaciones importantes entre las propias variables independientes que deben considerarse en la fase de modelado:
+
+- **`Cargo_Mensual` y `Cargo_Diario`**: correlación cercana a +1.0. Son variables prácticamente idénticas. Usar ambas en un modelo genera **multicolinealidad** y debe evitarse.
+- **`Meses_Contrato` y `Cargo_Total`**: correlación positiva alta (~+0.83). Los clientes más antiguos acumulan más cargos totales. Ambas variables aportan información similar en muchos contextos.
+- **`Meses_Contrato` y `Cargo_Mensual`**: correlación baja o ligeramente negativa, lo que indica que la antigüedad no está fuertemente determinada por el plan contratado.
+
+<Info>
+En la fase de modelado predictivo, se recomienda realizar un análisis de **Variance Inflation Factor (VIF)** para detectar multicolinealidad y seleccionar el subconjunto de variables con mayor aporte informativo independiente. Alternativamente, aplicar **PCA** para construir componentes ortogonales antes del entrenamiento.
+</Info>
+
+## Limitaciones del análisis de correlación
+
+La correlación de Pearson es una herramienta poderosa pero con límites importantes que deben tenerse en cuenta al interpretar estos resultados:
+
+1. **Solo captura linealidad**: relaciones en forma de U, umbrales o interacciones no serán detectadas.
+2. **Correlación no implica causalidad**: que `Meses_Contrato` correlacione con bajo abandono no significa que alargar el contrato artificialmente reduzca el churn — la causalidad requiere análisis adicional (experimentos controlados, modelos causales).
+3. **Variables categóricas excluidas**: variables clave como `Tipo_Contrato`, `TechSupport` y `OnlineSecurity` son categóricas y no aparecen en esta matriz. Su análisis se realizó mediante proporciones condicionales en el [EDA por contrato](/eda/analisis-por-contrato).
+4. **Efectos de interacción**: la combinación de múltiples factores de riesgo puede tener un efecto mayor que la suma de sus partes individuales, algo que la correlación simple no puede capturar.

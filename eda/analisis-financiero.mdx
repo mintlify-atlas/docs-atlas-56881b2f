@@ -1,0 +1,133 @@
+---
+title: "Análisis Financiero"
+description: "Exploración de las variables financieras y de antigüedad: Meses_Contrato, Cargo_Mensual, Cargo_Total y Cargo_Diario en relación con el abandono de clientes."
+---
+
+## Variables financieras y de permanencia
+
+Las cuatro variables numéricas del dataset capturan tanto el historial económico de cada cliente como su tiempo de relación con TelecomX:
+
+- **`Meses_Contrato`** — antigüedad del cliente en meses (también llamada *tenure*). Variable crítica: es la que tiene la correlación más fuerte con el abandono.
+- **`Cargo_Mensual`** — importe facturado cada mes en dólares. Refleja el nivel del plan contratado.
+- **`Cargo_Total`** — suma acumulada de todos los cargos durante la vida del cliente. Combina el efecto del precio y la antigüedad.
+- **`Cargo_Diario`** — cargo mensual dividido entre 30. Variable derivada que facilita la comparación entre clientes con diferentes ciclos de facturación.
+
+## Visualización: boxplots comparativos
+
+Los diagramas de caja permiten comparar la distribución de cada variable financiera entre clientes que abandonaron (`Abandono = 1`) y los que permanecieron (`Abandono = 0`), identificando diferencias en medianas, dispersión y valores atípicos.
+
+```python boxplots variables financieras vs abandono
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+vars_numericas = ['Meses_Contrato', 'Cargo_Mensual', 'Cargo_Total', 'Cargo_Diario']
+
+fig, axes = plt.subplots(nrows=2, ncols=2, figsize=(16, 12))
+axes = axes.flatten()
+
+for i, var in enumerate(vars_numericas):
+    sns.boxplot(data=df_telecom_es, x='Abandono', y=var,
+                palette='Set2', ax=axes[i])
+    axes[i].set_title(f'Distribución de {var} vs Abandono', fontsize=14, fontweight='bold')
+    axes[i].set_xlabel('¿Hubo Abandono? (0=No, 1=Sí)')
+    axes[i].set_ylabel(var)
+
+plt.tight_layout()
+plt.show()
+```
+
+## Visualización: densidad de antigüedad
+
+El gráfico de densidad (KDE) para `Meses_Contrato` es particularmente revelador. A diferencia de los boxplots, muestra la **forma completa de la distribución** para cada grupo, lo que permite detectar patrones que las métricas resumidas ocultan.
+
+```python densidad de Meses_Contrato por abandono
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Análisis de Densidad para Meses_Contrato (Variable crítica)
+plt.figure(figsize=(10, 5))
+sns.kdeplot(data=df_telecom_es, x='Meses_Contrato', hue='Abandono',
+            fill=True, common_norm=False, palette='crest', alpha=0.5)
+plt.title('Densidad de Abandono según Meses de Contrato', fontsize=14, fontweight='bold')
+plt.xlabel('Meses de Contrato (tenure)')
+plt.ylabel('Densidad de Clientes')
+plt.show()
+```
+
+## Hallazgos clave por variable
+
+### Meses_Contrato: el predictor más fuerte
+
+<Warning>
+Los **primeros 6 meses** de vida del cliente son la ventana de mayor vulnerabilidad. El gráfico KDE muestra un pico marcado de abandono en clientes con muy poca antigüedad: la curva de densidad del grupo `Abandono = 1` tiene su máximo en torno a los 1-5 meses, mientras que la del grupo `Abandono = 0` se distribuye de forma mucho más uniforme a lo largo de todo el rango de antigüedad.
+</Warning>
+
+La correlación de Pearson entre `Meses_Contrato` y `Abandono` es de **-0.35**, la más alta en valor absoluto de todas las variables del dataset. El signo negativo confirma que a mayor antigüedad, menor probabilidad de abandono.
+
+Patrones que muestra el KDE:
+
+- Los clientes con **menos de 6 meses** representan la mayor concentración de abandonos.
+- A partir de los **12 meses**, la tasa de abandono cae significativamente.
+- Los clientes con **más de 36 meses** (3 años) tienen una probabilidad de abandono muy baja — son el núcleo de la base de clientes estable.
+
+### Cargo_Mensual: precio como detonante
+
+Los clientes que abandonaron tienen cargos mensuales medianamente superiores a los que permanecieron:
+
+| Grupo | Mediana `Cargo_Mensual` | Media `Cargo_Mensual` |
+|---|---|---|
+| No abandonó | ~$57 | ~$61 |
+| Abandonó | ~$79 | ~$74 |
+
+El boxplot de `Cargo_Mensual` muestra que la caja del grupo `Abandono = 1` está desplazada hacia valores más altos. Esto no significa que un precio más alto cause el abandono de forma directa: la relación es más compleja. El precio actúa como **detonante de insatisfacción** cuando no va acompañado de servicios de valor agregado que justifiquen el costo.
+
+Los clientes con planes económicos tienen menor propensión al abandono no porque paguen menos, sino porque sus expectativas están alineadas con lo que reciben. Los clientes con planes premium que no perciben el valor correspondiente son los más propensos a migrar a la competencia.
+
+### Cargo_Total: efecto acumulado de antigüedad y precio
+
+`Cargo_Total` es matemáticamente dependiente de `Meses_Contrato` y `Cargo_Mensual`, por lo que sus patrones combinan los efectos de ambas variables:
+
+| Grupo | Mediana `Cargo_Total` | Media `Cargo_Total` |
+|---|---|---|
+| No abandonó | ~$1,686 | ~$2,549 |
+| Abandonó | ~$703 | ~$1,532 |
+
+Los clientes que abandonaron tienen cargos totales acumulados significativamente menores, lo que refleja su corta antigüedad. Este resultado está en línea con el hallazgo de `Meses_Contrato`: los clientes se van pronto, antes de acumular mucho historial económico.
+
+### Cargo_Diario: comparación normalizada
+
+`Cargo_Diario` es el `Cargo_Mensual` dividido entre 30. Su distribución replica la de `Cargo_Mensual` y sirve como variable de referencia para comparaciones operacionales:
+
+| Rango `Cargo_Diario` | Interpretación |
+|---|---|
+| $0.61 – $1.50 | Planes básicos (solo telefonía o internet básico) |
+| $1.50 – $2.50 | Planes intermedios (internet + algunos servicios) |
+| $2.50 – $3.96 | Planes premium (paquetes completos con streaming y soporte) |
+
+La media del grupo que abandonó se sitúa en torno a $2.47/día, frente a $2.03/día del grupo que permaneció, reforzando el patrón de mayor cargo mensual en clientes que se van.
+
+## Estadísticas comparativas por grupo de abandono
+
+| Variable | No abandonó (media) | Abandonó (media) | Diferencia |
+|---|---|---|---|
+| `Meses_Contrato` | ~37.6 meses | ~18.0 meses | -19.6 meses |
+| `Cargo_Mensual` | ~$61.3 | ~$74.4 | +$13.1 |
+| `Cargo_Total` | ~$2,549 | ~$1,532 | -$1,017 |
+| `Cargo_Diario` | ~$2.03 | ~$2.47 | +$0.44 |
+
+## Síntesis del patrón financiero
+
+<Steps>
+  <Step title="El cliente nuevo de plan premium es el perfil de mayor riesgo">
+    La combinación de baja antigüedad (menos de 6 meses) con cargos mensuales altos (más de $70) identifica el perfil de mayor riesgo financiero. Este cliente aún no ha consolidado la relación con la empresa y ya está pagando un precio elevado.
+  </Step>
+  <Step title="La primera factura importa más de lo que parece">
+    Dado que el abandono se concentra en los primeros meses, la experiencia con las primeras facturas es determinante. Cualquier cargo inesperado, error de facturación o percepción de precio injusto en este período tiene una probabilidad desproporcionadamente alta de provocar la cancelación.
+  </Step>
+  <Step title="La antigüedad es el mejor predictor individual">
+    Con una correlación de -0.35, `Meses_Contrato` supera a todas las demás variables en poder predictivo individual. Cualquier modelo de machine learning construido sobre este dataset debería incluir esta variable como feature prioritario.
+  </Step>
+  <Step title="El precio no actúa solo">
+    Los cargos mensuales más altos en clientes que se van no deben interpretarse de forma aislada. La clave está en la relación entre precio percibido y valor percibido. El análisis de `Soporte_Tecnico` y `Servicio_Internet` (en secciones posteriores) complementa este hallazgo.
+  </Step>
+</Steps>

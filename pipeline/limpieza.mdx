@@ -1,0 +1,106 @@
+---
+title: "Limpieza de Datos"
+description: "Corrección de valores inconsistentes, conversión de tipos de datos y estandarización de nombres de columnas al español."
+---
+
+## Problemas de calidad encontrados
+
+Tras el aplanamiento del JSON, el dataset presentó tres categorías de problemas que requieren corrección antes del análisis:
+
+1. **Registros con `Churn` vacío** — un subconjunto pequeño de filas tiene el campo objetivo como cadena vacía `""` en lugar de `"Yes"` o `"No"`.
+2. **Tipo incorrecto en `tenure`** — la columna se cargó como `float64` debido al proceso de deserialización JSON, aunque representa meses enteros.
+3. **Valores no numéricos en `Charges.Total`** — algunos registros de clientes nuevos tienen `Charges.Total` como cadena vacía `""`, lo que impide la conversión automática a número.
+
+## Corrección 1: eliminar filas con Churn vacío
+
+```python
+df_limpio = df_limpio[df_limpio['Churn'] != ""].copy()
+```
+
+Esta condición filtra y descarta las filas donde `Churn` es una cadena vacía. El método `.copy()` evita el `SettingWithCopyWarning` de Pandas al garantizar que `df_limpio` es un DataFrame independiente y no una vista del original. El resultado es una reducción de aproximadamente el **3% de los registros**, pasando de ~7,267 a ~7,043 filas válidas.
+
+## Corrección 2: convertir tenure a entero
+
+```python
+df_limpio['tenure'] = df_limpio['tenure'].astype(int)
+```
+
+La columna `tenure` representa meses completos de contrato. El JSON la almacena como número, pero Pandas la infiere como `float64` al procesar el objeto anidado. Convertirla a `int` elimina los decimales innecesarios (`.0`) y garantiza que las operaciones de segmentación por rango de meses produzcan resultados exactos.
+
+## Corrección 3: convertir cargos a numérico
+
+```python
+df_limpio['Charges.Monthly'] = pd.to_numeric(df_limpio['Charges.Monthly'], errors='coerce')
+df_limpio['Charges.Total']   = pd.to_numeric(df_limpio['Charges.Total'], errors='coerce').fillna(0)
+```
+
+<Tip>
+El patrón `pd.to_numeric(..., errors='coerce')` convierte todo lo que pueda a número y reemplaza los valores que no se puedan convertir (cadenas vacías, texto) con `NaN`. Combinarlo con `.fillna(0)` es la estrategia correcta para `Charges.Total`: los clientes con cargo total de `""` son clientes nuevos cuyo total acumulado aún es cero, no datos faltantes.
+</Tip>
+
+`Charges.Monthly` no requiere `fillna` porque todos los clientes activos tienen un cargo mensual asignado. Si `pd.to_numeric` produce algún `NaN` en esta columna, indica un error real en los datos que debe investigarse.
+
+## Estandarización de nombres de columnas
+
+Para facilitar la interpretación del dataset por parte de equipos hispanohablantes, todas las columnas se renombran al español mediante un diccionario de mapeo:
+
+```python estandarización de nombres
+diccionario_renombrar = {
+    'customerID':        'ID_Cliente',
+    'Churn':             'Abandono',
+    'gender':            'Genero',
+    'SeniorCitizen':     'Adulto_Mayor',
+    'Partner':           'Tiene_Pareja',
+    'Dependents':        'Tiene_Dependientes',
+    'tenure':            'Meses_Contrato',
+    'PhoneService':      'Servicio_Telefonico',
+    'MultipleLines':     'Lineas_Multiples',
+    'InternetService':   'Servicio_Internet',
+    'OnlineSecurity':    'Seguridad_En_Linea',
+    'OnlineBackup':      'Respaldo_En_Linea',
+    'DeviceProtection':  'Proteccion_Dispositivo',
+    'TechSupport':       'Soporte_Tecnico',
+    'StreamingTV':       'TV_Streaming',
+    'StreamingMovies':   'Peliculas_Streaming',
+    'Contract':          'Tipo_Contrato',
+    'PaperlessBilling':  'Factura_Digital',
+    'PaymentMethod':     'Metodo_Pago',
+    'Charges.Monthly':   'Cargo_Mensual',
+    'Charges.Total':     'Cargo_Total',
+    'Cuentas_Diarias':   'Cargo_Diario'
+}
+
+df_telecom_es = df_limpio.rename(columns=diccionario_renombrar)
+```
+
+## Codificación binaria de variables categóricas
+
+Varias columnas con valores `"Yes"` / `"No"` se convierten a enteros `1` / `0` para habilitar el cálculo de correlaciones y la preparación de datos para modelos:
+
+```python codificación binaria
+mapeo_binario = {'Yes': 1, 'No': 0, 'Si': 1, 'Female': 1, 'Male': 0}
+
+columnas_a_binarizar = [
+    'Abandono', 'Tiene_Pareja', 'Tiene_Dependientes',
+    'Servicio_Telefonico', 'Factura_Digital', 'Genero'
+]
+
+for col in columnas_a_binarizar:
+    if col in df_telecom_es.columns:
+        df_telecom_es[col] = df_telecom_es[col].map(mapeo_binario).fillna(df_telecom_es[col])
+```
+
+El mapeo binario cubre tres transformaciones:
+
+| Valor original | Valor codificado | Razonamiento |
+|---|---|---|
+| `"Yes"` / `"Si"` | `1` | Presencia del atributo o servicio |
+| `"No"` | `0` | Ausencia del atributo o servicio |
+| `"Female"` | `1` | Codificación arbitraria consistente |
+| `"Male"` | `0` | Codificación arbitraria consistente |
+
+El `.fillna(df_telecom_es[col])` al final del bucle preserva los valores que no están en el diccionario de mapeo (como `"No phone service"` o `"No internet service"` en columnas de servicios adicionales) sin convertirlos a `NaN`.
+
+<Note>
+Las columnas `Lineas_Multiples`, `Servicio_Internet` y los servicios de internet adicionales (`Seguridad_En_Linea`, `Soporte_Tecnico`, etc.) contienen valores como `"No phone service"` o `"No internet service"` que no se binarizaron en este paso. Estos valores se analizan por separado en el Análisis Exploratorio.
+</Note>

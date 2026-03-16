@@ -1,0 +1,119 @@
+---
+title: "Análisis Demográfico"
+description: "Evaluación del impacto de las variables demográficas (género, edad, pareja y dependientes) sobre la propensión al abandono de clientes TelecomX."
+---
+
+## Variables demográficas analizadas
+
+El dataset incluye cuatro variables demográficas que permiten caracterizar el perfil del cliente:
+
+<Columns cols={2}>
+  <Card title="Genero" icon="user">
+    Sexo del titular de la cuenta. Valores: `Male` / `Female`. Se evalúa si el género es un predictor significativo del abandono.
+  </Card>
+  <Card title="Adulto_Mayor" icon="user-check">
+    Indica si el cliente es mayor de 65 años (`SeniorCitizen`). Valores binarios: `0` (no) / `1` (sí). Variable de especial interés dado el perfil de adopción tecnológica.
+  </Card>
+  <Card title="Tiene_Pareja" icon="heart">
+    Si el cliente tiene pareja o cónyuge. Valores: `Yes` / `No`. Indicador de estabilidad del hogar.
+  </Card>
+  <Card title="Tiene_Dependientes" icon="users">
+    Si el cliente tiene personas a cargo (hijos u otros dependientes). Valores: `Yes` / `No`. Correlaciona con mayor arraigo y menor movilidad.
+  </Card>
+</Columns>
+
+## Visualización conjunta de variables demográficas
+
+El siguiente código genera una cuadrícula 2×2 de gráficos de barras agrupadas. Cada gráfico muestra la distribución de abandono (Sí/No) para cada variable demográfica, facilitando la comparación visual entre factores.
+
+```python análisis demográfico comparativo
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+vars_interes = ['Genero', 'Adulto_Mayor', 'Tipo_Contrato', 'Soporte_Tecnico']
+
+fig, axes = plt.subplots(nrows=2, ncols=2, figsize=(16, 12))
+axes = axes.flatten()
+
+for i, var in enumerate(vars_interes):
+    sns.countplot(data=df_telecom_es, x=var, hue='Abandono',
+                  palette='viridis', ax=axes[i])
+    axes[i].set_title(f'Distribución de Abandono por {var}', fontsize=14, fontweight='bold')
+    axes[i].set_xlabel(var)
+    axes[i].set_ylabel('Número de Clientes')
+    axes[i].legend(title='Abandono', labels=['No', 'Sí'])
+
+plt.tight_layout()
+plt.show()
+```
+
+## Hallazgos por variable demográfica
+
+### Género
+
+El análisis revela que el género **no es un predictor significativo** del abandono. Las tasas de evasión entre hombres y mujeres son prácticamente idénticas, con diferencias dentro del margen de error estadístico.
+
+| Género | Tasa de abandono aproximada |
+|---|---|
+| `Male` | ~26.2% |
+| `Female` | ~26.9% |
+
+La diferencia de menos de 1 punto porcentual no tiene relevancia práctica para segmentar estrategias de retención por género. Los recursos de retención no deberían segmentarse en base a esta variable.
+
+### Adultos mayores
+
+<Note>
+Los **adultos mayores** (`Adulto_Mayor = 1`) presentan una tasa de abandono notablemente superior al promedio. Mientras que el promedio general es del 26.5%, los adultos mayores alcanzan aproximadamente el **41%** de tasa de evasión, lo que los convierte en un segmento de riesgo elevado que merece atención específica.
+</Note>
+
+Algunos factores que podrían explicar esta mayor propensión al abandono:
+
+- **Mayor sensibilidad al precio**: los adultos mayores suelen tener ingresos fijos o reducidos, lo que los hace más susceptibles a migrar ante ofertas más económicas de la competencia.
+- **Menor tolerancia a problemas técnicos**: cuando los servicios fallan y el soporte técnico no resuelve el problema con rapidez, este segmento muestra menor paciencia y mayor tendencia a cancelar.
+- **Brecha digital**: en algunos casos, la complejidad percibida de los servicios puede generar frustración y abandono.
+- **Perfil contractual**: los adultos mayores están sobrerrepresentados en la modalidad de contrato mes a mes, que es la de mayor riesgo.
+
+### Clientes con pareja
+
+Los clientes que tienen pareja muestran una tasa de abandono **inferior al promedio**:
+
+| Tiene pareja | Tasa de abandono aproximada |
+|---|---|
+| `Yes` | ~20% |
+| `No` | ~33% |
+
+La presencia de pareja actúa como un ancla de estabilidad. Los hogares con más de un miembro tienen mayor probabilidad de depender del servicio para múltiples usos, lo que incrementa el costo percibido de cambiar de proveedor.
+
+### Clientes con dependientes
+
+De forma similar a los clientes con pareja, tener dependientes correlaciona negativamente con el abandono:
+
+| Tiene dependientes | Tasa de abandono aproximada |
+|---|---|
+| `Yes` | ~15% |
+| `No` | ~31% |
+
+Los clientes con dependientes presentan la tasa de abandono más baja de todos los subgrupos demográficos analizados. Los hogares con menores o personas a cargo tienen mayor estabilidad residencial y mayor necesidad de servicios confiables de conectividad.
+
+## Resumen comparativo
+
+| Variable demográfica | ¿Predictor significativo? | Dirección del efecto |
+|---|---|---|
+| `Genero` | No | Sin efecto relevante |
+| `Adulto_Mayor` | Sí | Mayor riesgo de abandono |
+| `Tiene_Pareja` | Sí | Menor riesgo de abandono |
+| `Tiene_Dependientes` | Sí | Menor riesgo de abandono (efecto más fuerte) |
+
+## Implicaciones para la segmentación
+
+<AccordionGroup>
+  <Accordion title="Segmento de alto riesgo: adultos mayores sin dependientes">
+    La combinación de `Adulto_Mayor = 1` con `Tiene_Dependientes = No` y `Tiene_Pareja = No` identifica el perfil demográfico de mayor riesgo. Estos clientes viven solos, son sensibles al precio y tienen menor tolerancia a problemas de servicio. Deben priorizarse en programas de atención preventiva.
+  </Accordion>
+  <Accordion title="Segmento de menor riesgo: familias con dependientes">
+    Los clientes con dependientes, especialmente si también tienen pareja, son el segmento demográfico más estable. El foco con este grupo debería estar en el upselling y la expansión del servicio (más líneas, mayor velocidad), no tanto en la retención.
+  </Accordion>
+  <Accordion title="Por qué no segmentar por género">
+    Dado que el género no tiene poder predictivo sobre el abandono, segmentar campañas de retención por esta variable no agrega valor y puede generar costos innecesarios. Los recursos de retención deben destinarse a variables con mayor poder discriminativo como el tipo de contrato y la antigüedad.
+  </Accordion>
+</AccordionGroup>

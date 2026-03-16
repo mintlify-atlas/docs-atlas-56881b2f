@@ -1,0 +1,105 @@
+---
+title: "Análisis por Tipo de Contrato"
+description: "El tipo de contrato es el predictor más accionable del churn: los contratos mes a mes concentran la mayor proporción de abandono en TelecomX."
+---
+
+## El tipo de contrato como factor crítico
+
+De todas las variables categóricas analizadas, el **tipo de contrato** es el predictor más claro y accionable del abandono. La naturaleza del compromiso que un cliente asume con la empresa determina en gran medida su propensión a abandonar el servicio.
+
+TelecomX ofrece tres modalidades contractuales:
+
+| Tipo de contrato | Descripción | Compromiso del cliente |
+|---|---|---|
+| `Month-to-month` | Contrato mes a mes | Ninguno — puede cancelar en cualquier momento |
+| `One year` | Contrato anual | 12 meses de permanencia mínima |
+| `Two year` | Contrato bianual | 24 meses de permanencia mínima |
+
+<Warning>
+Los clientes con contrato **mes a mes** presentan una tasa de abandono drásticamente superior al resto. Este segmento requiere atención prioritaria y debe ser el foco central de las estrategias de retención.
+</Warning>
+
+## Visualización por tipo de contrato
+
+El siguiente código genera un gráfico de barras agrupadas que muestra la distribución de abandono (Sí/No) para cada tipo de contrato, permitiendo comparar visualmente la proporción de evasión entre modalidades.
+
+```python abandono por tipo de contrato
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+fig, ax = plt.subplots(figsize=(10, 6))
+
+sns.countplot(data=df_telecom_es, x='Tipo_Contrato', hue='Abandono',
+              palette='viridis', ax=ax)
+ax.set_title('Distribución de Abandono por Tipo_Contrato', fontsize=14, fontweight='bold')
+ax.set_xlabel('Tipo_Contrato')
+ax.set_ylabel('Número de Clientes')
+ax.legend(title='Abandono', labels=['No', 'Sí'])
+
+plt.tight_layout()
+plt.show()
+```
+
+## Cálculo de la tasa de abandono por contrato
+
+Más allá de los valores absolutos, lo más revelador es calcular la **proporción de abandono** dentro de cada tipo de contrato. Esto elimina el efecto de los diferentes tamaños de cada grupo.
+
+```python proporción de abandono por contrato
+print("### PORCENTAJE DE ABANDONO POR TIPO DE CONTRATO ###")
+prop_contrato = df_telecom_es.groupby('Tipo_Contrato')['Abandono'].mean() * 100
+print(prop_contrato.sort_values(ascending=False))
+```
+
+Los resultados de esta agregación muestran una diferencia contundente entre modalidades:
+
+| Tipo de contrato | Tasa de abandono |
+|---|---|
+| `Month-to-month` | ~42% |
+| `One year` | ~11% |
+| `Two year` | ~3% |
+
+La brecha entre contratos mes a mes (~42%) y contratos bianuales (~3%) es de casi **14 veces**. Esto convierte al tipo de contrato en la variable con mayor poder discriminativo del dataset para identificar clientes en riesgo.
+
+## Interpretación de los resultados
+
+<Steps>
+  <Step title="Baja barrera de salida en contratos mes a mes">
+    Los clientes sin contrato de permanencia no incurren en ningún costo ni penalización al cancelar el servicio. Cualquier episodio de insatisfacción — un fallo técnico, un cargo inesperado, una oferta de la competencia — puede traducirse directamente en cancelación.
+  </Step>
+  <Step title="El compromiso crea lealtad estructural">
+    Los contratos anuales y bianuales generan una fricción natural que protege la base de clientes. Incluso cuando un cliente experimenta insatisfacción, el costo percibido de cancelar (penalizaciones, trámites) actúa como freno al abandono impulsivo.
+  </Step>
+  <Step title="Los contratos largos seleccionan clientes más satisfechos">
+    Los clientes que optan por compromisos de 1 o 2 años generalmente ya tienen una relación más consolidada con la empresa o han evaluado más detenidamente su decisión de contratar. Este perfil naturalmente correlaciona con menor propensión al abandono.
+  </Step>
+  <Step title="El segmento mes a mes es el más grande y el más vulnerable">
+    Una parte importante de la base de clientes está en la modalidad mes a mes. Dado que también es la modalidad con mayor tasa de abandono, representa el mayor riesgo de fuga y el mayor potencial de mejora.
+  </Step>
+</Steps>
+
+## Relación con otras variables
+
+El tipo de contrato no actúa en aislamiento. Existe una correlación entre la modalidad contractual y otras variables relevantes:
+
+<AccordionGroup>
+  <Accordion title="Contrato y antigüedad (Meses_Contrato)">
+    Los clientes con contratos más largos tienden a tener mayor antigüedad en la empresa, lo que refuerza la baja tasa de abandono de estos segmentos. La causalidad puede ser bidireccional: los contratos largos fomentan la permanencia y los clientes más antiguos están más dispuestos a comprometerse.
+  </Accordion>
+  <Accordion title="Contrato y método de pago">
+    Los clientes con contrato mes a mes tienen mayor prevalencia de pago con cheque electrónico, que también es el método de pago asociado a mayor tasa de abandono. Esta combinación identifica un perfil de alto riesgo.
+  </Accordion>
+  <Accordion title="Contrato y servicios adicionales">
+    Los clientes con contratos anuales o bianuales tienden a tener más servicios contratados (soporte técnico, seguridad en línea, streaming), lo que aumenta su dependencia del proveedor y reduce la probabilidad de migrar a la competencia.
+  </Accordion>
+</AccordionGroup>
+
+## Estrategias de retención
+
+<Tip>
+**Migrar clientes mes a mes a contratos de mayor plazo es la palanca de retención más directa disponible.** Algunas estrategias efectivas para lograrlo:
+
+- Ofrecer descuentos del 10-15% en el cargo mensual a cambio de comprometerse a un contrato anual
+- Incluir servicios de valor agregado (soporte técnico gratuito, mayor velocidad) como incentivo para la migración
+- Identificar clientes mes a mes con más de 6 meses de antigüedad y experiencia positiva como candidatos prioritarios para ofertas de fidelización
+- Diseñar campañas de upgrade en momentos clave del ciclo de vida: al cumplir 3, 6 y 12 meses de servicio
+</Tip>

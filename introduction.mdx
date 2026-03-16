@@ -1,0 +1,61 @@
+---
+title: "TelecomX LATAM - Análisis de Churn"
+description: "Análisis exploratorio de datos y pipeline ETL para identificar los factores que impulsan la evasión de clientes en Telecom X."
+---
+
+## Descripción general
+
+Este proyecto forma parte del desafío **"Churn de Clientes"** para la empresa ficticia Telecom X. El objetivo principal es identificar, procesar y analizar los factores que influyen en la pérdida de clientes, proporcionando insights estratégicos basados en datos para reducir la tasa de evasión.
+
+La tasa de abandono actual se sitúa en un **26.5%**, lo que representa una pérdida crítica de la base instalada de clientes. A través de técnicas de ETL y Análisis Exploratorio de Datos (EDA), este proyecto identifica los patrones y factores críticos que permiten desarrollar estrategias preventivas eficaces.
+
+<CardGroup cols={2}>
+  <Card title="Pipeline ETL" icon="database" href="/pipeline/extraccion">
+    Extracción, transformación y limpieza de datos desde JSON anidado hasta un dataset analítico.
+  </Card>
+  <Card title="Análisis Exploratorio" icon="chart-bar" href="/eda/distribucion-churn">
+    Visualizaciones estadísticas para identificar patrones de evasión por segmento.
+  </Card>
+  <Card title="Hallazgos Principales" icon="lightbulb" href="/resultados/hallazgos-principales">
+    Los factores críticos que determinan el riesgo de abandono de un cliente.
+  </Card>
+  <Card title="Recomendaciones" icon="bullseye" href="/resultados/recomendaciones">
+    Estrategias accionables para reducir la tasa de churn en Telecom X.
+  </Card>
+</CardGroup>
+
+## Hallazgos clave
+
+<Note>
+La tasa de evasión actual de Telecom X es del **26.5%**. El período de mayor vulnerabilidad ocurre en los primeros **6 meses** de relación con el cliente.
+</Note>
+
+Los tres factores más determinantes identificados en el análisis son:
+
+1. **Tipo de contrato**: Los clientes con contratos "Mes a mes" abandonan a una tasa drásticamente superior a los de contratos anuales o bianuales.
+2. **Antigüedad (tenure)**: El factor de retención más sólido, con correlación de Pearson de **-0.35** con el churn. A mayor antigüedad, menor riesgo.
+3. **Soporte técnico**: La ausencia de soporte técnico correlaciona positivamente con la evasión. Es un ancla de retención crítica.
+
+## Tecnologías utilizadas
+
+| Tecnología | Uso |
+|---|---|
+| Python 3.x | Lenguaje principal del análisis |
+| Pandas | Manipulación, limpieza y transformación de datos |
+| Matplotlib | Generación de visualizaciones estadísticas |
+| Seaborn | Gráficos estadísticos avanzados y análisis visual |
+| JSON | Procesamiento de estructuras de datos anidadas |
+| Google Colab | Entorno de desarrollo y ejecución del notebook |
+
+## Estructura del repositorio
+
+```
+TelecomX_Latam/
+├── TelecomX_LATAM.ipynb        # Notebook principal con pipeline ETL y análisis
+├── TelecomX_Data.json          # Dataset original con estructura anidada
+└── TelecomX_diccionario.md     # Documentación de variables del dataset
+```
+
+## Autor
+
+**Héctor Rafael Caraucán Dávila** — Proyecto desarrollado como parte de un proceso de aprendizaje y especialización en Ciencia de Datos.

@@ -1,80 +1,277 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Configura y ejecuta el análisis de evasión de clientes de TelecomX LATAM desde cero."
 ---
 
-## Get started in three steps
+Esta guía te lleva desde la instalación hasta los resultados del análisis completo de churn de TelecomX. Al finalizar, habrás ejecutado el pipeline ETL completo y obtendrás los hallazgos clave sobre la tasa de evasión del 26.5%.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisitos
 
-### Step 1: Set up your local environment
+Antes de comenzar, asegúrate de contar con lo siguiente:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- **Python 3.x** instalado en tu entorno local (si no usas Google Colab)
+- Acceso a **Google Colab** (recomendado) o un entorno Python local con Jupyter
+- Los archivos del repositorio:
+  - `TelecomX_LATAM.ipynb` — Notebook principal con el análisis completo
+  - `TelecomX_Data.json` — Dataset con información demográfica, de servicios y facturación
+  - `TelecomX_diccionario.md` — Diccionario de variables
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Google Colab es el entorno recomendado. No requiere configuración local y tiene todas las dependencias necesarias preinstaladas (Pandas, Matplotlib, Seaborn).
 </Note>
+
+## Paso 1: Obtener el repositorio
+
+<Steps>
+  <Step title="Clonar el repositorio">
+    Ejecuta el siguiente comando en tu terminal para obtener todos los archivos del proyecto:
+
+    ```bash
+    git clone https://github.com/hectorcaraucan/TelecomX_Latam.git
+    cd TelecomX_Latam
+    ```
+  </Step>
+
+  <Step title="Verificar los archivos">
+    Confirma que los tres archivos principales están presentes:
+
+    ```bash
+    ls -la TelecomX_LATAM.ipynb TelecomX_Data.json TelecomX_diccionario.md
+    ```
+
+    Deberías ver los tres archivos listados sin errores.
+  </Step>
+</Steps>
+
+## Paso 2: Configurar el entorno
+
+<Tabs>
+  <Tab title="Google Colab (recomendado)">
+    <Steps>
+      <Step title="Abrir Google Colab">
+        Ve a [colab.research.google.com](https://colab.research.google.com) e inicia sesión con tu cuenta de Google.
+      </Step>
+
+      <Step title="Subir el notebook">
+        Selecciona **Archivo → Subir notebook** y carga el archivo `TelecomX_LATAM.ipynb` desde tu máquina local.
+      </Step>
+
+      <Step title="Subir los archivos de datos">
+        En el panel izquierdo de Colab, haz clic en el ícono de carpeta para abrir el explorador de archivos. Luego usa el botón de subida para cargar:
+
+        - `TelecomX_Data.json`
+        - `TelecomX_diccionario.md`
+
+        <Warning>
+        Los archivos subidos a la sesión de Colab son temporales. Si la sesión se reinicia, deberás volver a subirlos antes de ejecutar las celdas de carga de datos.
+        </Warning>
+      </Step>
+
+      <Step title="Verificar las dependencias">
+        Google Colab incluye Pandas, Matplotlib y Seaborn por defecto. No es necesario instalar nada adicional. Puedes verificarlo ejecutando:
+
+        ```python
+        import pandas as pd
+        import matplotlib
+        import seaborn
+        print(f"Pandas: {pd.__version__}")
+        print(f"Matplotlib: {matplotlib.__version__}")
+        print(f"Seaborn: {seaborn.__version__}")
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Entorno local">
+    <Steps>
+      <Step title="Instalar las dependencias">
+        Instala las librerías necesarias usando pip o conda:
+
+        <CodeGroup>
+
+        ```bash pip
+        pip install pandas matplotlib seaborn jupyter
+        ```
+
+        ```bash conda
+        conda install pandas matplotlib seaborn jupyter
+        ```
+
+        </CodeGroup>
+      </Step>
+
+      <Step title="Iniciar Jupyter">
+        Desde el directorio raíz del repositorio, lanza Jupyter Notebook:
+
+        ```bash
+        jupyter notebook TelecomX_LATAM.ipynb
+        ```
+
+        Esto abrirá el notebook en tu navegador.
+      </Step>
+    </Steps>
+
+    <Tip>
+    Se recomienda usar un entorno virtual para evitar conflictos de dependencias:
+
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # En Windows: venv\Scripts\activate
+    pip install pandas matplotlib seaborn jupyter
+    ```
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Paso 3: Cargar los datos
+
+La primera celda del notebook carga el dataset `TelecomX_Data.json` y muestra las dimensiones del DataFrame resultante.
+
+```python
+import pandas as pd
+import json
+
+file_path = 'TelecomX_Data.json'
+
+def cargar_datos_locales(ruta):
+    try:
+        with open(ruta, 'r', encoding='utf-8') as f:
+            datos = json.load(f)
+        df = pd.DataFrame(datos)
+        print(" Datos cargados correctamente desde el archivo local.")
+        print(f"Dimensiones: {df.shape[0]} filas y {df.shape[1]} columnas.")
+        return df
+    except FileNotFoundError:
+        print(f" Error: El archivo '{ruta}' no se encuentra en el entorno actual.")
+        return None
+    except Exception as e:
+        print(f" Ocurrió un error inesperado: {e}")        
+        return None
+
+df_telecom = cargar_datos_locales(file_path)
+
+if df_telecom is not None:
+    display(df_telecom.head())
+    print("\nTipos de datos detectados:")
+    print(df_telecom.info())
+```
+
+Una carga exitosa imprime:
+
+```
+ Datos cargados correctamente desde el archivo local.
+Dimensiones: XXXX filas y X columnas.
+```
+
+<Note>
+Si ves `Error: El archivo 'TelecomX_Data.json' no se encuentra`, verifica que el archivo esté en el mismo directorio que el notebook (o subido a la sesión de Colab).
+</Note>
+
+## Paso 4: Ejecutar la transformación ETL
+
+El proceso de transformación aplana las estructuras JSON anidadas en un DataFrame tabular limpio. Esta celda es el núcleo del pipeline ETL:
+
+```python
+import pandas as pd
+import json
+
+with open('TelecomX_Data.json', 'r', encoding='utf-8') as f:
+    datos = json.load(f)
+
+df_inicial = pd.DataFrame(datos)
+
+# PROCESO DE APLANAMIENTO (Flattening)
+df_customer = pd.json_normalize(df_inicial['customer'])
+df_phone    = pd.json_normalize(df_inicial['phone'])
+df_internet = pd.json_normalize(df_inicial['internet'])
+df_account  = pd.json_normalize(df_inicial['account'])
+
+df_limpio = pd.concat([
+    df_inicial[['customerID', 'Churn']],
+    df_customer,
+    df_phone,
+    df_internet,
+    df_account
+], axis=1)
+
+# Limpieza: eliminar filas sin etiqueta Churn y corregir tipos
+df_limpio = df_limpio[df_limpio['Churn'] != ""].copy()
+df_limpio['tenure'] = df_limpio['tenure'].astype(int)
+df_limpio['Charges.Monthly'] = pd.to_numeric(df_limpio['Charges.Monthly'], errors='coerce')
+df_limpio['Charges.Total']   = pd.to_numeric(df_limpio['Charges.Total'], errors='coerce').fillna(0)
+```
+
+Este paso realiza cuatro operaciones clave:
+
+1. **Aplanamiento** — Expande los objetos JSON anidados (`customer`, `phone`, `internet`, `account`) en columnas planas.
+2. **Concatenación** — Une todos los segmentos en un único DataFrame con `customerID` y `Churn` como columnas de identificación.
+3. **Filtrado** — Elimina filas con el campo `Churn` vacío.
+4. **Corrección de tipos** — Convierte `tenure` a entero y los cargos financieros a valores numéricos.
+
+## Paso 5: Ejecutar el análisis completo
+
+Con los datos limpios, ejecuta todas las celdas del notebook en orden para completar el Análisis Exploratorio de Datos (EDA):
+
+<Steps>
+  <Step title="Ejecutar todas las celdas">
+    En el menú del notebook, selecciona **Runtime → Run all** (Colab) o **Kernel → Restart & Run All** (Jupyter local).
+  </Step>
+
+  <Step title="Revisar las visualizaciones">
+    El notebook genera gráficos de distribución, matrices de correlación y análisis por segmentos. Cada sección incluye interpretaciones textuales de los resultados.
+  </Step>
+
+  <Step title="Leer las conclusiones">
+    Al final del notebook encontrarás un resumen de los hallazgos principales con recomendaciones estratégicas.
+  </Step>
+</Steps>
+
+## Resultados esperados
+
+Al completar el análisis, el notebook produce los siguientes hallazgos:
+
+<Columns cols={2}>
+  <Card title="Tasa de abandono" icon="chart-line">
+    La tasa de evasión actual se sitúa en un **26.5%** de la base de clientes total.
+  </Card>
+  <Card title="Factor contrato" icon="file-contract">
+    Los clientes con contratos **mes a mes** representan el mayor volumen de fugas.
+  </Card>
+  <Card title="Riesgo por antigüedad" icon="clock">
+    El periodo de mayor vulnerabilidad ocurre en los **primeros 6 meses** de relación con el cliente.
+  </Card>
+  <Card title="Soporte técnico" icon="headset">
+    La ausencia de soporte técnico adicional está fuertemente **correlacionada con el abandono**.
+  </Card>
+</Columns>
+
+<Tip>
+Para un análisis más profundo de cada variable y su significado técnico, consulta el archivo `TelecomX_diccionario.md` incluido en el repositorio.
+</Tip>
+
+## Solución de problemas comunes
+
+<AccordionGroup>
+  <Accordion title="FileNotFoundError al cargar TelecomX_Data.json">
+    Este error ocurre cuando el archivo de datos no está en el directorio de trabajo activo.
+
+    - **En Colab**: Sube el archivo usando el explorador de archivos del panel izquierdo antes de ejecutar la celda de carga.
+    - **En local**: Asegúrate de ejecutar Jupyter desde el directorio raíz del repositorio clonado.
+
+    Puedes verificar el directorio activo con:
+
+    ```python
+    import os
+    print(os.getcwd())
+    print(os.listdir('.'))
+    ```
+  </Accordion>
+
+  <Accordion title="Errores de conversión de tipos en Charges.Total">
+    Si `pd.to_numeric` genera advertencias o valores NaN inesperados, puede haber entradas con formato incorrecto en el JSON original. El pipeline maneja esto con `errors='coerce'` y `.fillna(0)`, por lo que los valores no convertibles se reemplazarán con `0` sin interrumpir la ejecución.
+  </Accordion>
+
+  <Accordion title="La sesión de Colab se reinició y perdí los archivos">
+    Las sesiones de Colab son efímeras. Tras un reinicio, debes volver a subir `TelecomX_Data.json` y `TelecomX_diccionario.md`. Luego ejecuta todas las celdas desde el inicio.
+  </Accordion>
+</AccordionGroup>

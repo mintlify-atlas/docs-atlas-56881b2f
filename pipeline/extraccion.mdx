@@ -1,0 +1,146 @@
+---
+title: "Extracción de Datos"
+description: "Carga del dataset TelecomX_Data.json y exploración inicial de la estructura anidada del archivo fuente."
+---
+
+## Fuente de datos
+
+El dataset original es el archivo `TelecomX_Data.json`, un JSON con estructura **anidada** donde cada registro de cliente agrupa sus atributos en cuatro objetos principales. Esta organización refleja los dominios del negocio, pero requiere un proceso de aplanamiento antes de poder analizarse con herramientas tabulares como Pandas.
+
+<Note>
+El archivo contiene datos de aproximadamente **7,267 clientes** con **21 variables** distribuidas en objetos anidados. La variable objetivo `Churn` se encuentra en el nivel raíz del JSON junto con el identificador único del cliente.
+</Note>
+
+## Estructura del JSON
+
+Cada registro del JSON tiene la siguiente forma:
+
+```json estructura del registro
+{
+  "customerID": "7590-VHVEG",
+  "Churn": "No",
+  "customer": {
+    "gender": "Female",
+    "SeniorCitizen": 0,
+    "Partner": "Yes",
+    "Dependents": "No",
+    "tenure": 1
+  },
+  "phone": {
+    "PhoneService": "No",
+    "MultipleLines": "No phone service"
+  },
+  "internet": {
+    "InternetService": "DSL",
+    "OnlineSecurity": "No",
+    "OnlineBackup": "Yes",
+    "DeviceProtection": "No",
+    "TechSupport": "No",
+    "StreamingTV": "No",
+    "StreamingMovies": "No"
+  },
+  "account": {
+    "Contract": "Month-to-month",
+    "PaperlessBilling": "Yes",
+    "PaymentMethod": "Electronic check",
+    "Charges": {
+      "Monthly": 29.85,
+      "Total": 29.85
+    }
+  }
+}
+```
+
+Los cuatro grupos anidados son:
+
+| Grupo | Variables contenidas |
+|---|---|
+| `customer` | `gender`, `SeniorCitizen`, `Partner`, `Dependents`, `tenure` |
+| `phone` | `PhoneService`, `MultipleLines` |
+| `internet` | `InternetService`, `OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies` |
+| `account` | `Contract`, `PaperlessBilling`, `PaymentMethod`, `Charges.Monthly`, `Charges.Total` |
+
+## Proceso de carga
+
+<Steps>
+  <Step title="Abrir el archivo JSON">
+    El archivo se lee con `open()` en modo lectura usando codificación `utf-8` para garantizar compatibilidad con caracteres especiales presentes en los datos.
+  </Step>
+  <Step title="Deserializar con json.load()">
+    La función `json.load()` convierte el contenido del archivo en una lista de diccionarios Python, uno por cada registro de cliente.
+  </Step>
+  <Step title="Crear el DataFrame inicial">
+    `pd.DataFrame()` convierte la lista de diccionarios en un DataFrame. En esta etapa, las columnas `customer`, `phone`, `internet` y `account` contienen **diccionarios enteros** como valores, no columnas separadas. El aplanamiento ocurre en la fase de transformación.
+  </Step>
+  <Step title="Validar la carga">
+    Se imprime la forma del DataFrame (`df.shape`) y se capturan las excepciones `FileNotFoundError` para informar al usuario si el archivo no está disponible en el entorno de ejecución.
+  </Step>
+</Steps>
+
+```python carga de datos
+import pandas as pd
+import json
+
+file_path = 'TelecomX_Data.json'
+
+def cargar_datos_locales(ruta):
+    try:
+        with open(ruta, 'r', encoding='utf-8') as f:
+            datos = json.load(f)
+        df = pd.DataFrame(datos)
+        print(" Datos cargados correctamente desde el archivo local.")
+        print(f"Dimensiones: {df.shape[0]} filas y {df.shape[1]} columnas.")
+        return df
+    except FileNotFoundError:
+        print(f" Error: El archivo '{ruta}' no se encuentra en el entorno actual.")
+        return None
+    except Exception as e:
+        print(f" Ocurrió un error inesperado: {e}")
+        return None
+
+df_telecom = cargar_datos_locales(file_path)
+
+if df_telecom is not None:
+    display(df_telecom.head())
+    print("\nTipos de datos detectados:")
+    print(df_telecom.info())
+```
+
+## Estado del DataFrame tras la carga
+
+Tras ejecutar `pd.DataFrame()` sobre el JSON deserializado, el DataFrame resultante tiene **6 columnas** en lugar de las 21 variables del dataset:
+
+- `customerID` — identificador del cliente (string)
+- `Churn` — variable objetivo (string: `"Yes"` / `"No"` / `""`)
+- `customer` — objeto dict con 5 atributos
+- `phone` — objeto dict con 2 atributos
+- `internet` — objeto dict con 7 atributos
+- `account` — objeto dict con 4 atributos
+
+<Note>
+Este DataFrame inicial **no es directamente analizable**. Las columnas `customer`, `phone`, `internet` y `account` almacenan diccionarios enteros en cada celda. El proceso de transformación posterior aplana estas columnas en variables individuales.
+</Note>
+
+## Exploración inicial
+
+Tras cargar los datos se realiza una exploración preliminar para entender la estructura y detectar anomalías antes de transformar el dataset:
+
+```python exploración inicial
+import pandas as pd
+
+if 'df_telecom' in locals():
+    print("### ESTRUCTURA TÉCNICA DEL DATASET ###")
+    print(df_telecom.info())
+
+    print("\n### RESUMEN ESTADÍSTICO ###")
+    display(df_telecom.describe(include='all').T)
+
+    print("\n### DISTRIBUCIÓN DE LA EVASIÓN (CHURN) ###")
+    print(df_telecom['Churn'].value_counts(normalize=True) * 100)
+```
+
+Los hallazgos más relevantes de esta exploración son:
+
+- **Distribución de Churn**: aproximadamente el **73.5%** de los clientes no abandonaron (`No`) y el **26.5%** sí lo hicieron (`Yes`). Un porcentaje menor de registros tiene el campo `Churn` vacío (`""`), lo que se corrige en la fase de limpieza.
+- **Tipos de datos**: las columnas de objetos anidados tienen tipo `object` en Pandas, ya que cada celda contiene un diccionario Python.
+- **Sin valores nulos en raíz**: a nivel del JSON principal no hay valores `null`. Los problemas de calidad se encuentran dentro de los objetos anidados, especialmente en `Charges.Total`.

@@ -1,0 +1,76 @@
+---
+title: "Hallazgos Principales"
+description: "Síntesis de los seis hallazgos clave del análisis de churn en TelecomX: tasa de abandono, factores de riesgo y drivers de retención identificados en el EDA."
+---
+
+## Resumen ejecutivo
+
+El análisis exploratorio del dataset de TelecomX revela un panorama de riesgo claro y accionable. La pérdida de clientes no es aleatoria: existen perfiles específicos, momentos críticos en el ciclo de vida y variables concretas que determinan con alta consistencia si un cliente va a abandonar el servicio o permanecer en él.
+
+<Note>
+**El hallazgo más crítico del análisis**: TelecomX tiene una tasa de evasión del **26.5%**, aproximadamente 1 de cada 4 clientes. Esta cifra supera el promedio de la industria de telecomunicaciones (15–25%) y representa una pérdida mensual estimada superior a los $124,000 en ingresos recurrentes.
+</Note>
+
+Los seis hallazgos documentados a continuación cubren las dimensiones demográfica, contractual, temporal y financiera del abandono. Cada uno tiene una contraparte estratégica directa en las [recomendaciones](/resultados/recomendaciones).
+
+## Los seis hallazgos clave
+
+<CardGroup cols={2}>
+  <Card title="Tasa de abandono: 26.5%" icon="chart-pie">
+    De los 7,267 clientes en el dataset (tras limpieza), aproximadamente 1,926 han abandonado el servicio. La magnitud de esta cifra convierte el churn en una prioridad estratégica de primer orden para el equipo de retención.
+  </Card>
+  <Card title="Factor contrato: mes a mes es crítico" icon="file-contract">
+    Los clientes con contratos **mes a mes** presentan una tasa de abandono de ~42%, frente al ~11% de contratos anuales y ~3% de contratos bianuales. La diferencia entre el mayor y el menor riesgo es de 14 veces.
+  </Card>
+  <Card title="Ventana crítica: primeros 6 meses" icon="clock">
+    El riesgo de fuga es extremadamente alto durante los primeros 6 meses de servicio. Los clientes que superan esta barrera inicial tienen una probabilidad significativamente menor de abandonar, lo que señala una falla en el proceso de fidelización temprana.
+  </Card>
+  <Card title="Soporte técnico: ancla de retención" icon="headset">
+    Los clientes sin suscripción a **TechSupport** presentan tasas de abandono notablemente superiores. El soporte técnico actúa como factor de seguridad percibida, aumentando el valor del servicio y el tiempo de vida del cliente (LTV).
+  </Card>
+  <Card title="Elasticidad de precio" icon="circle-dollar-sign">
+    Los clientes que abandonan presentan cargos mensuales medianamente superiores al promedio. El precio en sí no es el detonante, sino la combinación de precio elevado **sin servicios de valor agregado** que justifiquen ese costo.
+  </Card>
+  <Card title="Vulnerabilidad inicial" icon="user-xmark">
+    Existe una falta de "fidelización temprana": los clientes recién incorporados no reciben suficiente soporte, atención personalizada ni incentivos para consolidar la relación con TelecomX antes de que evalúen alternativas.
+  </Card>
+</CardGroup>
+
+## Tabla resumen: variables y su impacto en el churn
+
+La siguiente tabla consolida todas las variables analizadas y su dirección de efecto sobre la probabilidad de abandono:
+
+| Variable | Tipo | Valor de alto riesgo | Valor de bajo riesgo | Impacto en churn |
+|---|---|---|---|---|
+| `Tipo_Contrato` | Categórica | `Month-to-month` (~42%) | `Two year` (~3%) | **Muy alto** |
+| `Meses_Contrato` | Numérica | 0–6 meses | > 24 meses | **Muy alto** |
+| `TechSupport` | Binaria | Sin soporte | Con soporte | **Alto** |
+| `OnlineSecurity` | Binaria | Sin seguridad | Con seguridad | **Alto** |
+| `Cargo_Mensual` | Numérica | > percentil 80 del segmento | Rango promedio | **Moderado** |
+| `Metodo_Pago` | Categórica | Cheque electrónico | Débito automático | **Moderado** |
+| `Servicio_Internet` | Categórica | Fibra óptica (mayor cargo) | DSL / Sin internet | **Moderado** |
+| `Adulto_Mayor` | Binaria | Sí (adulto mayor) | No | **Bajo–moderado** |
+| `Cargo_Total` | Numérica | Bajo (cliente reciente) | Alto (cliente antiguo) | **Indirecto** |
+
+## Contexto de negocio: por qué estos hallazgos importan
+
+Cada hallazgo no es solo una observación estadística, sino una señal operativa con consecuencias financieras directas:
+
+<AccordionGroup>
+  <Accordion title="Costo de adquisición vs. retención">
+    En el sector de telecomunicaciones, adquirir un nuevo cliente cuesta entre 5 y 10 veces más que retener a uno existente. Con una tasa del 26.5%, TelecomX está incurriendo en un costo de reposición masivo que podría reducirse significativamente atacando los factores identificados en este análisis.
+  </Accordion>
+  <Accordion title="El desbalance de clases y sus implicaciones en ML">
+    La distribución 73.5% / 26.5% entre clientes activos y perdidos genera un **desbalance de clases** que debe tenerse en cuenta en la fase de modelado predictivo. Clasificadores entrenados sin corrección tenderán a predecir siempre "no abandona", logrando alta exactitud aparente pero nula utilidad operativa. Se recomienda aplicar SMOTE, ajuste de pesos por clase (`class_weight='balanced'`) o métricas orientadas al recall de la clase positiva (F1, AUC-ROC).
+  </Accordion>
+  <Accordion title="Variables accionables vs. variables explicativas">
+    No todas las variables tienen el mismo valor estratégico. El tipo de contrato, el soporte técnico y la seguridad en línea son **variables accionables**: TelecomX puede influir directamente en ellas mediante campañas comerciales. La antigüedad, en cambio, es una variable **explicativa** — no se puede modificar de forma directa, pero sí se puede actuar sobre ella indirectamente al reducir el abandono temprano.
+  </Accordion>
+  <Accordion title="Interacciones entre variables">
+    Los hallazgos no operan de forma aislada. Un cliente mes a mes, reciente, sin soporte técnico y con cargo mensual elevado acumula múltiples factores de riesgo simultáneamente. El modelo predictivo deberá capturar estas interacciones para generar scores de propensión al abandono más precisos que los que arroja el análisis univariado.
+  </Accordion>
+</AccordionGroup>
+
+## Próxima etapa
+
+Los hallazgos de esta sección se cuantifican y validan matemáticamente en el [análisis de correlaciones](/resultados/correlaciones), donde se calcula la matriz de correlación de Pearson para confirmar la dirección y fuerza de cada relación identificada en el EDA.

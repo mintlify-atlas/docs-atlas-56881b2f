@@ -1,0 +1,121 @@
+---
+title: "Recomendaciones Estratégicas"
+description: "Cuatro estrategias accionables para reducir el churn en TelecomX, derivadas directamente de los hallazgos del análisis exploratorio y el análisis de correlaciones."
+---
+
+## Del análisis a la acción
+
+Los hallazgos del EDA y el análisis de correlaciones no son un fin en sí mismos: su valor reside en la capacidad de transformarlos en decisiones de negocio concretas. Las cuatro recomendaciones presentadas a continuación están ancladas directamente en los factores de riesgo identificados y son implementables por los equipos de producto, marketing y data science sin necesidad de esperar a la fase de modelado predictivo.
+
+<Tip>
+**Victoria rápida de mayor impacto**: el programa de onboarding con soporte técnico gratuito durante los primeros 3 meses tiene el potencial de reducir la tasa de abandono temprana de forma inmediata, sin requerir inversión tecnológica adicional. Es la recomendación con mejor ratio impacto/esfuerzo del conjunto.
+</Tip>
+
+## Las cuatro recomendaciones
+
+<CardGroup cols={2}>
+  <Card title="1. Incentivos a la permanencia" icon="handshake">
+    Implementar descuentos y beneficios exclusivos para migrar clientes de contratos mes a mes a contratos anuales, reduciendo la tasa de abandono más alta del dataset (~42%).
+  </Card>
+  <Card title="2. Programa de onboarding" icon="rocket">
+    Reforzar la atención y el soporte técnico gratuito durante los primeros 3 meses para reducir el pico de evasión en la ventana crítica de fidelización temprana.
+  </Card>
+  <Card title="3. Venta cruzada de seguridad y soporte" icon="shield-check">
+    Incluir OnlineSecurity y TechSupport en paquetes básicos a precio reducido, transformando los principales anclas de retención en parte del servicio estándar.
+  </Card>
+  <Card title="4. Monitoreo de precios" icon="bell">
+    Establecer alertas automáticas para el equipo de fidelización cuando un cliente supere el percentil 80 de `Cargo_Mensual` en su segmento, interviniendo antes de que el precio se convierta en detonante de abandono.
+  </Card>
+</CardGroup>
+
+## Tabla de priorización
+
+La siguiente tabla evalúa cada recomendación en función de su impacto esperado sobre la tasa de churn, el esfuerzo de implementación estimado y el tiempo hasta los primeros resultados medibles:
+
+| Recomendación | Impacto en churn | Esfuerzo | Tiempo a resultados | Prioridad |
+|---|---|---|---|---|
+| Programa de onboarding | **Alto** | Bajo | 1–3 meses | **Alta** |
+| Venta cruzada seguridad/soporte | **Alto** | Bajo–Medio | 2–4 meses | **Alta** |
+| Incentivos a la permanencia | **Alto** | Medio | 3–6 meses | **Alta** |
+| Monitoreo de precios | Medio | Medio–Alto | 4–8 meses | Media |
+
+## Implementación detallada
+
+<AccordionGroup>
+  <Accordion title="1. Incentivos a la permanencia: migración de contratos" icon="handshake">
+    **Problema que resuelve**: los clientes mes a mes tienen una tasa de abandono de ~42%, frente al ~3% de contratos bianuales. La baja barrera de salida hace que cualquier fricción se traduzca directamente en cancelación.
+
+    **Mecánica propuesta**:
+    - Ofrecer un descuento del 10–15% en el cargo mensual a clientes que migren de mes a mes a contrato anual.
+    - Incluir un servicio de valor agregado gratuito por 3 meses (TechSupport o OnlineSecurity) como incentivo adicional.
+    - Identificar como candidatos prioritarios a clientes mes a mes con más de 6 meses de antigüedad y sin incidencias recientes de soporte — este perfil tiene la mayor probabilidad de conversión.
+    - Diseñar campañas de upgrade en momentos clave del ciclo de vida: al cumplir 3, 6 y 12 meses de servicio.
+
+    **Métrica de éxito**: porcentaje de clientes mes a mes que migran a contrato anual en los 90 días posteriores a la campaña. Meta sugerida: conversión del 15–20% del segmento objetivo.
+  </Accordion>
+  <Accordion title="2. Programa de onboarding: soporte en los primeros 3 meses" icon="rocket">
+    **Problema que resuelve**: el riesgo de fuga es extremadamente alto durante los primeros 6 meses. La correlación negativa de `Meses_Contrato` con el abandono confirma que quienes superan esta ventana tienen una probabilidad significativamente menor de irse.
+
+    **Mecánica propuesta**:
+    - Asignar un agente de éxito del cliente a cada nuevo cliente durante el primer mes, con contacto proactivo a los 7, 30 y 90 días.
+    - Ofrecer soporte técnico prioritario (sin costo adicional) durante los primeros 3 meses como parte del plan de bienvenida.
+    - Enviar una secuencia de correos de activación que guíen al cliente en el uso de los servicios contratados y presenten los servicios adicionales disponibles.
+    - Establecer una encuesta de NPS al cumplir el primer mes para detectar insatisfacción de forma temprana y activar protocolos de retención preventiva.
+
+    **Métrica de éxito**: reducción de la tasa de abandono en el segmento de clientes con menos de 6 meses de antigüedad. Meta sugerida: reducir del nivel actual al 25% o menos en ese cohorte.
+  </Accordion>
+  <Accordion title="3. Venta cruzada de seguridad y soporte" icon="shield-check">
+    **Problema que resuelve**: la ausencia de `OnlineSecurity` y `TechSupport` correlaciona positivamente con el abandono. Estos servicios actúan como anclas de retención porque aumentan el valor percibido del servicio y el costo de cambio.
+
+    **Mecánica propuesta**:
+    - Incluir `OnlineSecurity` y `TechSupport` en todos los paquetes de fibra óptica (el segmento con mayor cargo mensual y mayor riesgo de churn) como parte del plan base durante los primeros 6 meses.
+    - Diseñar un paquete "Protección Total" que combine ambos servicios a un precio de descuento del 30–40% respecto a su contratación individual.
+    - Implementar notificaciones in-app y por SMS que informen a clientes sin estos servicios de los beneficios concretos (tiempo de resolución de incidencias, garantías de servicio).
+    - Entrenar al equipo de atención al cliente para ofrecer proactivamente estos servicios en cada interacción de soporte.
+
+    **Métrica de éxito**: incremento en la tasa de adopción de `TechSupport` y `OnlineSecurity` entre la base de clientes actual, y reducción de la tasa de abandono en el segmento de fibra óptica.
+  </Accordion>
+  <Accordion title="4. Monitoreo de precios: alertas por segmento" icon="bell">
+    **Problema que resuelve**: los clientes con `Cargo_Mensual` elevado presentan mayor riesgo de abandono, especialmente cuando el cargo no está acompañado de servicios de valor percibido. Una intervención proactiva puede evitar que el precio se convierta en el detonante final.
+
+    **Mecánica propuesta**:
+    - Calcular mensualmente el percentil 80 de `Cargo_Mensual` por segmento de cliente (definido por tipo de contrato y servicio de internet).
+    - Configurar una alerta automática en el CRM que notifique al equipo de fidelización cuando un cliente supere ese umbral.
+    - Activar un protocolo de contacto proactivo: llamada o correo personalizado ofreciendo una revisión del plan actual y opciones de optimización de precio.
+    - Evaluar si el cliente en riesgo tiene `TechSupport` u `OnlineSecurity` activos; si no los tiene, ofrecer un paquete con descuento como parte de la intervención.
+
+    **Métrica de éxito**: tasa de retención a 90 días de clientes que recibieron intervención proactiva por alerta de precio, comparada con el grupo de control sin intervención.
+  </Accordion>
+</AccordionGroup>
+
+## Pasos de implementación
+
+<Steps>
+  <Step title="Validar segmentos y umbrales con datos actualizados">
+    Antes de lanzar cualquier campaña, recalcular los percentiles de `Cargo_Mensual` y las tasas de abandono por segmento con el dataset más reciente. Los umbrales del análisis son indicativos; deben actualizarse con datos de producción.
+  </Step>
+  <Step title="Configurar el sistema de alertas en el CRM">
+    Implementar las reglas de negocio para las alertas de precio (percentil 80 por segmento) y para el programa de onboarding (triggers a los 7, 30 y 90 días de activación). Este paso no requiere un modelo de ML — es lógica de negocio directamente aplicable.
+  </Step>
+  <Step title="Diseñar y lanzar las campañas de migración de contratos">
+    Definir la oferta de incentivos, el canal de comunicación (correo, SMS, llamada) y el segmento objetivo para la campaña de migración de mes a mes a anual. Ejecutar una prueba A/B con el 20% del segmento antes del despliegue masivo.
+  </Step>
+  <Step title="Lanzar el programa de onboarding para nuevos clientes">
+    Activar el flujo de correos de bienvenida y la asignación de agentes de éxito para todos los clientes nuevos. Comenzar con los clientes de fibra óptica sin `TechSupport` como segmento piloto.
+  </Step>
+  <Step title="Medir resultados y ajustar">
+    A los 90 días de cada iniciativa, comparar la tasa de abandono del grupo intervenido con el grupo de control. Ajustar las mecánicas de incentivo, los mensajes y los segmentos objetivo en función de los resultados observados.
+  </Step>
+</Steps>
+
+## Próximos pasos: hacia un modelo predictivo
+
+Las recomendaciones de esta sección son estrategias basadas en reglas de negocio derivadas del análisis exploratorio. El siguiente nivel de sofisticación es construir un **modelo de machine learning supervisado** que asigne a cada cliente un score de propensión al abandono en tiempo real.
+
+Este modelo permitiría:
+
+- **Priorizar intervenciones**: en lugar de actuar sobre todos los clientes mes a mes, actuar primero sobre los 500 con mayor probabilidad predicha de abandono en los próximos 30 días.
+- **Personalizar ofertas**: adaptar el incentivo (descuento, servicio gratuito, llamada de agente) al perfil de riesgo y valor del cliente.
+- **Automatizar el ciclo de retención**: integrar el score de churn en el CRM para activar automáticamente los protocolos de intervención sin intervención manual del equipo de fidelización.
+
+Los algoritmos recomendados para este problema son **Regresión Logística** (como línea base interpretable), **Random Forest** (para capturar interacciones no lineales) y **XGBoost** (para maximizar el desempeño predictivo). Dada el desbalance de clases (73.5% / 26.5%), la métrica de evaluación principal debe ser el **AUC-ROC** complementada con el **F1-score** de la clase positiva (abandono = 1).

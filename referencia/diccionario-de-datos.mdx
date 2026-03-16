@@ -1,0 +1,217 @@
+---
+title: "Diccionario de Datos"
+description: "Referencia completa de todas las variables del dataset de TelecomX, incluyendo nombres originales, nombres en español, tipos de datos y valores posibles."
+---
+
+Este diccionario describe el conjunto de datos utilizado en el análisis de churn de **TelecomX**, una empresa de telecomunicaciones ficticia. El dataset contiene información demográfica, contractual y de servicios de aproximadamente 7.000 clientes, con el objetivo de predecir qué clientes abandonarán la empresa.
+
+<Warning>
+  Aproximadamente el **3% de los registros** contienen un valor vacío (`""`) en la columna `Churn` / `Abandono`. Estos registros son eliminados durante la limpieza inicial de datos, ya que no pueden ser utilizados como ejemplos de entrenamiento ni de evaluación.
+</Warning>
+
+## Estructura JSON del dataset
+
+El archivo fuente es un JSON con estructura anidada. Cada registro de cliente contiene cuatro grupos principales:
+
+```json estructura del registro
+{
+  "customerID": "7590-VHVEG",
+  "Churn": "No",
+  "customer": {
+    "gender": "Female",
+    "SeniorCitizen": 0,
+    "Partner": "Yes",
+    "Dependents": "No",
+    "tenure": 1
+  },
+  "phone": {
+    "PhoneService": "No",
+    "MultipleLines": "No phone service"
+  },
+  "internet": {
+    "InternetService": "DSL",
+    "OnlineSecurity": "No",
+    "OnlineBackup": "Yes",
+    "DeviceProtection": "No",
+    "TechSupport": "No",
+    "StreamingTV": "No",
+    "StreamingMovies": "No"
+  },
+  "account": {
+    "Contract": "Month-to-month",
+    "PaperlessBilling": "Yes",
+    "PaymentMethod": "Electronic check",
+    "Charges": {
+      "Monthly": 29.85,
+      "Total": 29.85
+    }
+  }
+}
+```
+
+Durante el preprocesamiento, `pd.json_normalize()` aplana esta estructura en un único DataFrame tabular con columnas como `customer.gender`, `account.Charges.Monthly`, etc., antes del renombrado final.
+
+## Variables del dataset
+
+<Note>
+  La variable objetivo del análisis es **`Abandono`** (originalmente `Churn`). Un valor de `1` indica que el cliente abandonó la empresa; `0` indica que permaneció. Toda la exploración y modelado se orienta a predecir esta variable.
+</Note>
+
+<Tabs>
+  <Tab title="Variables Originales">
+    La siguiente tabla muestra los nombres en inglés tal como aparecen en el JSON fuente.
+
+    | Nombre original | Grupo JSON | Tipo | Valores posibles |
+    |---|---|---|---|
+    | `customerID` | raíz | string | ID único (ej. `"7590-VHVEG"`) |
+    | `Churn` | raíz | string | `"Yes"`, `"No"`, `""` |
+    | `gender` | `customer` | string | `"Male"`, `"Female"` |
+    | `SeniorCitizen` | `customer` | int | `0`, `1` |
+    | `Partner` | `customer` | string | `"Yes"`, `"No"` |
+    | `Dependents` | `customer` | string | `"Yes"`, `"No"` |
+    | `tenure` | `customer` | int | `0` – `72` (meses) |
+    | `PhoneService` | `phone` | string | `"Yes"`, `"No"` |
+    | `MultipleLines` | `phone` | string | `"Yes"`, `"No"`, `"No phone service"` |
+    | `InternetService` | `internet` | string | `"DSL"`, `"Fiber optic"`, `"No"` |
+    | `OnlineSecurity` | `internet` | string | `"Yes"`, `"No"`, `"No internet service"` |
+    | `OnlineBackup` | `internet` | string | `"Yes"`, `"No"`, `"No internet service"` |
+    | `DeviceProtection` | `internet` | string | `"Yes"`, `"No"`, `"No internet service"` |
+    | `TechSupport` | `internet` | string | `"Yes"`, `"No"`, `"No internet service"` |
+    | `StreamingTV` | `internet` | string | `"Yes"`, `"No"`, `"No internet service"` |
+    | `StreamingMovies` | `internet` | string | `"Yes"`, `"No"`, `"No internet service"` |
+    | `Contract` | `account` | string | `"Month-to-month"`, `"One year"`, `"Two year"` |
+    | `PaperlessBilling` | `account` | string | `"Yes"`, `"No"` |
+    | `PaymentMethod` | `account` | string | `"Electronic check"`, `"Mailed check"`, `"Bank transfer (automatic)"`, `"Credit card (automatic)"` |
+    | `Charges.Monthly` | `account.Charges` | float | valor numérico continuo |
+    | `Charges.Total` | `account.Charges` | float | valor numérico continuo |
+  </Tab>
+  <Tab title="Variables en Español">
+    La siguiente tabla muestra los nombres en español utilizados en el notebook tras aplicar `DataFrame.rename()`.
+
+    | Nombre en español | Nombre original | Tipo final | Descripción |
+    |---|---|---|---|
+    | `ID_Cliente` | `customerID` | string | Identificador único del cliente |
+    | `Abandono` | `Churn` | binario (0/1) | Variable objetivo: 1 = abandonó |
+    | `Genero` | `gender` | binario (0/1) | 1 = Femenino, 0 = Masculino |
+    | `Adulto_Mayor` | `SeniorCitizen` | binario (0/1) | 1 = 65 años o más |
+    | `Tiene_Pareja` | `Partner` | binario (0/1) | 1 = tiene pareja |
+    | `Tiene_Dependientes` | `Dependents` | binario (0/1) | 1 = tiene dependientes |
+    | `Meses_Contrato` | `tenure` | int | Antigüedad en meses |
+    | `Servicio_Telefonico` | `PhoneService` | binario (0/1) | 1 = tiene servicio telefónico |
+    | `Lineas_Multiples` | `MultipleLines` | string | Líneas telefónicas adicionales |
+    | `Servicio_Internet` | `InternetService` | string | Tipo de conexión a internet |
+    | `Seguridad_En_Linea` | `OnlineSecurity` | string | Servicio de seguridad en línea |
+    | `Respaldo_En_Linea` | `OnlineBackup` | string | Servicio de respaldo en línea |
+    | `Proteccion_Dispositivo` | `DeviceProtection` | string | Protección de dispositivos |
+    | `Soporte_Tecnico` | `TechSupport` | string | Soporte técnico prioritario |
+    | `TV_Streaming` | `StreamingTV` | string | Televisión por streaming |
+    | `Peliculas_Streaming` | `StreamingMovies` | string | Películas por streaming |
+    | `Tipo_Contrato` | `Contract` | string | Duración del contrato |
+    | `Factura_Digital` | `PaperlessBilling` | binario (0/1) | 1 = factura electrónica |
+    | `Metodo_Pago` | `PaymentMethod` | string | Forma de pago |
+    | `Cargo_Mensual` | `Charges.Monthly` | float | Cargo total mensual en USD |
+    | `Cargo_Total` | `Charges.Total` | float | Cargo acumulado histórico en USD |
+    | `Cargo_Diario` | *(derivada)* | float | `Cargo_Mensual / 30` |
+  </Tab>
+</Tabs>
+
+## Referencia detallada por grupo
+
+<AccordionGroup>
+  <Accordion title="Grupo: customer — Información del cliente">
+    Variables demográficas y de antigüedad del cliente.
+
+    | Variable (ES) | Tipo | Valores | Impacto en churn | Descripción |
+    |---|---|---|---|---|
+    | `Genero` | binario (0/1) | `1` = Female, `0` = Male | Bajo | El género del cliente. No se ha observado correlación significativa con el abandono. |
+    | `Adulto_Mayor` | binario (0/1) | `1` = sí (≥65 años), `0` = no | Medio | Los adultos mayores presentan tasas de churn ligeramente más elevadas, posiblemente por dificultades con servicios digitales. |
+    | `Tiene_Pareja` | binario (0/1) | `1` = sí, `0` = no | Medio | Los clientes sin pareja tienden a abandonar con mayor frecuencia. |
+    | `Tiene_Dependientes` | binario (0/1) | `1` = sí, `0` = no | Medio | Los clientes con dependientes (hijos u otras personas a cargo) muestran menor tasa de churn. |
+    | `Meses_Contrato` | int | `0` – `72` | Alto | La antigüedad es uno de los predictores más fuertes: a mayor tiempo como cliente, menor probabilidad de abandono. |
+  </Accordion>
+
+  <Accordion title="Grupo: phone — Servicios telefónicos">
+    Variables relacionadas con la suscripción al servicio telefónico.
+
+    | Variable (ES) | Tipo | Valores | Impacto en churn | Descripción |
+    |---|---|---|---|---|
+    | `Servicio_Telefonico` | binario (0/1) | `1` = sí, `0` = no | Bajo | Indica si el cliente tiene contratado servicio telefónico. La mayoría de los clientes lo tiene. |
+    | `Lineas_Multiples` | string | `"Yes"`, `"No"`, `"No phone service"` | Bajo | Indica si el cliente tiene más de una línea telefónica. El valor `"No phone service"` corresponde a clientes sin `Servicio_Telefonico`. |
+  </Accordion>
+
+  <Accordion title="Grupo: internet — Servicios de internet">
+    Variables relacionadas con el tipo de conexión y los servicios adicionales de internet.
+
+    | Variable (ES) | Tipo | Valores | Impacto en churn | Descripción |
+    |---|---|---|---|---|
+    | `Servicio_Internet` | string | `"DSL"`, `"Fiber optic"`, `"No"` | Alto | El tipo de conexión es un predictor clave. Los clientes con fibra óptica tienen tasas de churn significativamente más altas. |
+    | `Seguridad_En_Linea` | string | `"Yes"`, `"No"`, `"No internet service"` | Medio | Los clientes sin seguridad en línea abandonan con más frecuencia. |
+    | `Respaldo_En_Linea` | string | `"Yes"`, `"No"`, `"No internet service"` | Medio | El respaldo en línea como servicio adicional se asocia con mayor retención. |
+    | `Proteccion_Dispositivo` | string | `"Yes"`, `"No"`, `"No internet service"` | Medio | Servicio de protección del dispositivo del cliente. |
+    | `Soporte_Tecnico` | string | `"Yes"`, `"No"`, `"No internet service"` | Medio | Los clientes con soporte técnico prioritario tienen menor tasa de abandono. |
+    | `TV_Streaming` | string | `"Yes"`, `"No"`, `"No internet service"` | Bajo | Suscripción al servicio de televisión por streaming. |
+    | `Peliculas_Streaming` | string | `"Yes"`, `"No"`, `"No internet service"` | Bajo | Suscripción al servicio de películas por streaming. |
+  </Accordion>
+
+  <Accordion title="Grupo: account — Información de cuenta y facturación">
+    Variables contractuales, de pago y cargos económicos.
+
+    | Variable (ES) | Tipo | Valores | Impacto en churn | Descripción |
+    |---|---|---|---|---|
+    | `Tipo_Contrato` | string | `"Month-to-month"`, `"One year"`, `"Two year"` | Alto | El tipo de contrato es el predictor más fuerte de churn. Los contratos mensuales tienen la mayor tasa de abandono. |
+    | `Factura_Digital` | binario (0/1) | `1` = factura electrónica, `0` = factura en papel | Medio | Los clientes con facturación digital abandonan más, posiblemente correlacionado con contratos flexibles. |
+    | `Metodo_Pago` | string | `"Electronic check"`, `"Mailed check"`, `"Bank transfer (automatic)"`, `"Credit card (automatic)"` | Alto | Los clientes que pagan con cheque electrónico muestran la mayor tasa de churn. Los métodos automáticos se asocian con mayor retención. |
+    | `Cargo_Mensual` | float | valor continuo (USD) | Alto | El cargo mensual total es un fuerte predictor: cargos más altos se correlacionan con mayor probabilidad de abandono. |
+    | `Cargo_Total` | float | valor continuo (USD) | Medio | El cargo histórico acumulado refleja la antigüedad del cliente combinada con su nivel de gasto. |
+  </Accordion>
+</AccordionGroup>
+
+## Métrica derivada: `Cargo_Diario`
+
+Durante el preprocesamiento se crea una variable adicional que no existe en el dataset original:
+
+| Variable | Fórmula | Tipo | Descripción |
+|---|---|---|---|
+| `Cargo_Diario` | `Cargo_Mensual / 30` | float | Estimación del costo diario del cliente, útil para comparaciones normalizadas por período |
+
+```python creación de Cargo_Diario
+# Se crea antes del renombrado definitivo como 'Cuentas_Diarias',
+# que luego se renombra a 'Cargo_Diario'
+df['Cuentas_Diarias'] = df['Cargo_Mensual'] / 30
+```
+
+<Info>
+  `Cargo_Diario` se utiliza en los análisis de distribución de costos para facilitar la interpretación cuando se compara con períodos de menor duración o en visualizaciones de densidad.
+</Info>
+
+## Reglas de codificación binaria
+
+Después del renombrado, se aplica una codificación binaria a seis columnas categóricas de tipo Sí/No. El mapeo utilizado es el siguiente:
+
+```python mapeo binario aplicado
+mapeo_binario = {'Yes': 1, 'No': 0, 'Si': 1, 'Female': 1, 'Male': 0}
+
+columnas_a_binarizar = [
+    'Abandono',          # Yes/No → 1/0
+    'Tiene_Pareja',      # Yes/No → 1/0
+    'Tiene_Dependientes',# Yes/No → 1/0
+    'Servicio_Telefonico',# Yes/No → 1/0
+    'Factura_Digital',   # Yes/No → 1/0
+    'Genero'             # Female/Male → 1/0
+]
+
+df[columnas_a_binarizar] = df[columnas_a_binarizar].replace(mapeo_binario)
+```
+
+<Note>
+  Las columnas con tres valores posibles (como `Lineas_Multiples`, `Servicio_Internet` y los servicios de internet adicionales) **no** se binarizan en este paso. Conservan sus valores originales como strings para su posterior análisis categórico o codificación one-hot.
+</Note>
+
+### Resumen del mapeo
+
+| Valor original | Valor codificado | Columnas afectadas |
+|---|---|---|
+| `"Yes"` / `"Si"` | `1` | `Abandono`, `Tiene_Pareja`, `Tiene_Dependientes`, `Servicio_Telefonico`, `Factura_Digital` |
+| `"No"` | `0` | `Abandono`, `Tiene_Pareja`, `Tiene_Dependientes`, `Servicio_Telefonico`, `Factura_Digital` |
+| `"Female"` | `1` | `Genero` |
+| `"Male"` | `0` | `Genero` |
